@@ -1165,7 +1165,15 @@
                 <p id="firebaseStatusBadge" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">Status: Local Mode</p>
                 <div class="form-group" style="margin-bottom:8px;">
                     <label>Firebase Config JSON:</label>
-                    <textarea id="firebaseConfigInput" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","appId":"..."}' class="form-control" style="font-size:0.75rem; font-family:monospace;"></textarea>
+                    <textarea id="firebaseConfigInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","appId":"..."}' class="form-control" style="font-size:0.72rem; font-family:monospace;">{
+  "apiKey": "AIzaSyDuzHnOxSS7DmXhRTJlfmq5vT6b4MYVwwA",
+  "authDomain": "studycentre-8910.firebaseapp.com",
+  "projectId": "studycentre-8910",
+  "storageBucket": "studycentre-8910.firebasestorage.app",
+  "messagingSenderId": "630475149588",
+  "appId": "1:630475149588:web:c67f7627809630e064f201",
+  "measurementId": "G-LNYNWN46CM"
+}</textarea>
                 </div>
                 <button onclick="saveFirebaseConfig()" style="width:100%; font-size:0.8rem; padding:6px; background:var(--progress-green); color:#000; border:none; border-radius:4px; font-weight:700;">Connect &amp; Save Firebase</button>
                 <button onclick="testCloudSyncConnection()" style="width:100%; font-size:0.78rem; padding:6px; margin-top:6px;">Test Cloud Upload / Sync</button>
@@ -2569,7 +2577,10 @@
         function getActiveFirebaseConfig() {
             const saved = safeGet("sc_firebase_config");
             if (saved) {
-                try { return JSON.parse(saved); } catch (e) {}
+                try {
+                    const p = JSON.parse(saved);
+                    if (p && p.projectId && p.projectId !== "study-centre-8910") return p;
+                } catch (e) {}
             }
             return DEFAULT_FIREBASE_CONFIG;
         }
