@@ -2716,6 +2716,13 @@
             });
         }
 
+        function withTimeout(promise, ms, errMsg = "Request timed out") {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error(errMsg)), ms))
+            ]);
+        }
+
         function blobToBase64(blob) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -2738,7 +2745,7 @@
         async function testCloudSyncConnection() {
             if (!fbDb) { showToast("Firebase not initialized."); return; }
             try {
-                await fbDb.collection("study_resources").doc("_ping_test").set({ _ping: true, ts: Date.now() });
+                await withTimeout(fbDb.collection("study_resources").doc("_ping_test").set({ _ping: true, ts: Date.now() }), 5000, "Firestore connection timed out (check Rules/Internet)");
                 await fbDb.collection("study_resources").doc("_ping_test").delete();
                 cloudConnected = true;
                 updateCloudSyncPills();
@@ -2764,7 +2771,7 @@
                                     try { uploadTask.cancel(); } catch (e) {}
                                     reject(new Error("Storage stalled"));
                                 }
-                            }, 5000);
+                            }, 3500);
                             uploadTask.on("state_changed",
                                 (snap) => {
                                     lastBytes = snap.bytesTransferred;
@@ -2790,11 +2797,11 @@
                             const totalChunks = Math.ceil(b64.length / CHUNK_SIZE);
                             for (let ci = 0; ci < totalChunks; ci++) {
                                 const slice = b64.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
-                                await fbDb.collection("study_file_chunks").doc(`${node.id}_${ci}`).set({
+                                await withTimeout(fbDb.collection("study_file_chunks").doc(`${node.id}_${ci}`).set({
                                     nodeId: node.id,
                                     index: ci,
                                     data: slice
-                                });
+                                }), 6000, "Firestore chunk timeout");
                                 if (onProgress) onProgress(Math.round(((ci + 1) / totalChunks) * 100));
                             }
                             node.hasFirestoreChunks = true;
@@ -2810,7 +2817,7 @@
 
                 if (uploadedToCloud) {
                     try {
-                        await fbDb.collection("study_resources").doc(node.id).set(node);
+                        await withTimeout(fbDb.collection("study_resources").doc(node.id).set(node), 6000, "Firestore doc timeout");
                         return;
                     } catch (docErr) {
                         showToast("Firebase Rules Error (" + (docErr?.code || "permission-denied") + ") — saved locally only.");
@@ -3067,7 +3074,9 @@
                         parentId: null,
                         createdAt: Date.now()
                     };
-                    await dbPutNode(node, f);
+                    await dbPutNode(node, f, (pct) => {
+                        showToast(`Uploading ${f.name} (${pct}%)...`);
+                    });
                 }
                 showToast("Original PDF uploaded!");
                 if (mode === "BOARD") renderBoard5YrPyqs();
