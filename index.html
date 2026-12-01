@@ -2364,7 +2364,8 @@
         }
 
         function loadAdminReviews() {
-            document.getElementById("firebaseConfigInput").value = safeGet("sc_firebase_config", "") || "";
+            const activeFbCfg = getActiveFirebaseConfig();
+            document.getElementById("firebaseConfigInput").value = activeFbCfg ? JSON.stringify(activeFbCfg, null, 2) : "";
             updateCloudSyncPills();
             document.getElementById("geminiApiKeyInput").value = getActiveGeminiKey();
             document.getElementById("telegramBotTokenInput").value = safeGet("telegramBotToken", "") || "";
