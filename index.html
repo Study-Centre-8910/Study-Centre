@@ -1431,6 +1431,11 @@
             <div id="spFoldersPanel" style="display:none;">
                 <div id="adminPaperTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
                     <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
+                    <select id="papersTargetBoard" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('papers')">
+                        <option value="ALL_BOARDS">All Boards (CBSE + MPBSE)</option>
+                        <option value="CBSE">CBSE</option>
+                        <option value="MP Board (MPBSE)">MP Board (MPBSE)</option>
+                    </select>
                     <select id="papersTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('papers')">
                         <option value="9th">Class 9th</option>
                         <option value="10th">Class 10th</option>
@@ -1498,6 +1503,11 @@
             <div id="pyqAdminPanel" style="display:none;">
                 <div id="adminPyqTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
                     <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
+                    <select id="pyqsTargetBoard" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('pyqs')">
+                        <option value="ALL_BOARDS">All Boards (CBSE + MPBSE)</option>
+                        <option value="CBSE">CBSE</option>
+                        <option value="MP Board (MPBSE)">MP Board (MPBSE)</option>
+                    </select>
                     <select id="pyqsTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('pyqs')">
                         <option value="9th">Class 9th</option>
                         <option value="10th">Class 10th</option>
@@ -1543,7 +1553,12 @@
 
             <div id="adminTestTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
                 <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
-                <select id="testsTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('tests')">
+                <select id="testsTargetBoard" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('tests')">
+                        <option value="ALL_BOARDS">All Boards (CBSE + MPBSE)</option>
+                        <option value="CBSE">CBSE</option>
+                        <option value="MP Board (MPBSE)">MP Board (MPBSE)</option>
+                    </select>
+                    <select id="testsTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('tests')">
                     <option value="9th">Class 9th</option>
                     <option value="10th">Class 10th</option>
                     <option value="11th">Class 11th</option>
@@ -3410,16 +3425,19 @@
 
         function getSelectedTarget(section) {
             const prefix = section === "papers" ? "papers" : (section === "pyqs" ? "pyqs" : "tests");
+            const brdEl = document.getElementById(prefix + "TargetBoard");
             const clsEl = document.getElementById(prefix + "TargetClass");
             const strmEl = document.getElementById(prefix + "TargetStream");
+            const targetBoard = brdEl ? brdEl.value : "ALL_BOARDS";
             const targetClass = clsEl ? clsEl.value : userClass;
             const targetStream = (targetClass === "9th" || targetClass === "10th") ? "ALL" : (strmEl ? strmEl.value : "ALL_STREAMS");
-            return { targetClass, targetStream };
+            return { targetBoard, targetClass, targetStream };
         }
 
         function getTargetBadgeText(node) {
-            if (!node.targetClass) return "All Classes";
-            if (node.targetClass === "9th" || node.targetClass === "10th") return node.targetClass;
+            const bTag = (!node.targetBoard || node.targetBoard === "ALL_BOARDS") ? "All Boards" : getShortBoardName(node.targetBoard);
+            if (!node.targetClass) return bTag;
+            if (node.targetClass === "9th" || node.targetClass === "10th") return `${node.targetClass} • ${bTag}`;
             const map = {
                 "ALL_STREAMS": "All Streams",
                 "SCI_ALL": "Science (All)",
@@ -3432,10 +3450,11 @@
                 "COMM_NO_MATH": "Comm (No Maths)",
                 "ARTS_ALL": "Arts (All)"
             };
-            return `${node.targetClass} • ${map[node.targetStream] || node.targetStream || "All"}`;
+            return `${node.targetClass} • ${bTag} • ${map[node.targetStream] || node.targetStream || "All"}`;
         }
 
         function isNodeVisibleToStudent(node) {
+            if (node.targetBoard && node.targetBoard !== "ALL_BOARDS" && node.targetBoard !== userBoard) return false;
             // Backward compatibility for untagged legacy items
             if (!node.targetClass) return true;
             if (node.targetClass !== userClass) return false;
@@ -3470,8 +3489,9 @@
             });
             if (!name || !name.trim()) return;
 
-            const { targetClass, targetStream } = getSelectedTarget(section);
+            const { targetBoard, targetClass, targetStream } = getSelectedTarget(section);
             const folderNode = {
+                targetBoard: targetBoard,
                 id: "fld_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                 section: section,
                 type: "folder",
@@ -3559,8 +3579,9 @@
                     const finalName = (item.customName || item.file.name).trim() || item.file.name;
                     if (statusEl) statusEl.textContent = `Uploading ${i + 1}/${staged.length}: ${finalName}...`;
 
-                    const { targetClass, targetStream } = getSelectedTarget(section);
+                    const { targetBoard, targetClass, targetStream } = getSelectedTarget(section);
                     const fileNode = {
+                        targetBoard: targetBoard,
                         id: "fil_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 7),
                         section: section,
                         type: "file",
