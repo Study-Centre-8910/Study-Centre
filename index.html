@@ -1398,48 +1398,69 @@
         </div>
     </div>
 
-    <!-- Sample Papers & Previous Year Papers Modal -->
+    <!-- Sample Papers Modal -->
     <div class="modal" id="samplePapersModal">
         <div class="modal-content">
             <button class="close-modal" onclick="closeSamplePapersModal()">&times;</button>
             <h2>Sample Papers</h2>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px;">
-                <p style="color: var(--text-muted); font-size: 0.85rem;">Browse folders, view, or download sample papers:</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem;">Subject-wise Board &amp; Competition sample papers (single or bulk upload):</p>
                 <span class="cloud-sync-pill" style="font-size:0.75rem; padding:2px 8px; border-radius:10px; background:rgba(56,189,248,0.12); color:var(--accent-blue);"></span>
             </div>
 
-            <div id="adminPaperTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
-                <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
-                <select id="papersTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('papers')">
-                    <option value="9th">Class 9th</option>
-                    <option value="10th">Class 10th</option>
-                    <option value="11th">Class 11th</option>
-                    <option value="12th" selected>Class 12th</option>
-                </select>
-                <select id="papersTargetStream" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('papers')">
-                    <option value="ALL_STREAMS">All Streams (Class-wide)</option>
-                    <option value="SCI_ALL">Science (PCM + PCB + PCMB)</option>
-                    <option value="PCM">PCM (+ PCMB)</option>
-                    <option value="PCB">PCB (+ PCMB)</option>
-                    <option value="PCMB">PCMB Only</option>
-                    <option value="MATHS_ALL">Maths (PCM + PCMB + Comm Maths)</option>
-                    <option value="COMM_ALL">Commerce (All)</option>
-                    <option value="COMM_MATH">Commerce with Maths</option>
-                    <option value="COMM_NO_MATH">Commerce without Maths</option>
-                    <option value="ARTS_ALL">Arts / Humanities (All)</option>
-                </select>
-            </div>
-            <div class="explorer-toolbar">
-                <div class="breadcrumbs" id="papersBreadcrumbs"></div>
-                <div class="admin-explorer-actions" id="adminPaperActions" style="display:none;">
-                    <button class="btn-sm" onclick="promptCreateFolder('papers')">+ New Folder</button>
-                    <button class="btn-sm btn-primary" onclick="triggerFileSelect('papers')">+ Upload Files</button>
-                    <input type="file" id="paperFileInput" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" style="display:none;" onchange="handleFilesSelected('papers', this)">
-                </div>
+            <div class="tabs-container" style="margin:12px 0 10px 0;">
+                <button id="spTabBtnBoard" class="tab-btn active" onclick="switchSamplePaperTab('board')">Board Sample Papers</button>
+                <button id="spTabBtnComp" class="tab-btn" onclick="switchSamplePaperTab('comp')">Competition Sample Papers</button>
+                <button id="spTabBtnFolders" class="tab-btn" onclick="switchSamplePaperTab('folders')">Folders &amp; Explorer</button>
             </div>
 
-            <div id="papersStagingBox" class="staging-box" style="display:none;"></div>
-            <div id="papersListContainer" style="max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;"></div>
+            <!-- Tab 1: Subject-wise Board Sample Papers -->
+            <div id="spBoardPanel">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                    <span id="spBoardBadge" class="stream-indicator stream-pcm">12th • CBSE</span>
+                </div>
+                <div id="spBoardList" style="max-height:330px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <!-- Tab 2: Competition Sample Papers -->
+            <div id="spCompPanel" style="display:none;">
+                <div id="spCompContent" style="max-height:330px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <!-- Tab 3: Nested Folders Explorer -->
+            <div id="spFoldersPanel" style="display:none;">
+                <div id="adminPaperTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
+                    <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
+                    <select id="papersTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('papers')">
+                        <option value="9th">Class 9th</option>
+                        <option value="10th">Class 10th</option>
+                        <option value="11th">Class 11th</option>
+                        <option value="12th" selected>Class 12th</option>
+                    </select>
+                    <select id="papersTargetStream" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('papers')">
+                        <option value="ALL_STREAMS">All Streams (Class-wide)</option>
+                        <option value="SCI_ALL">Science (PCM + PCB + PCMB)</option>
+                        <option value="PCM">PCM (+ PCMB)</option>
+                        <option value="PCB">PCB (+ PCMB)</option>
+                        <option value="PCMB">PCMB Only</option>
+                        <option value="MATHS_ALL">Maths (PCM + PCMB + Comm Maths)</option>
+                        <option value="COMM_ALL">Commerce (All)</option>
+                        <option value="COMM_MATH">Commerce with Maths</option>
+                        <option value="COMM_NO_MATH">Commerce without Maths</option>
+                        <option value="ARTS_ALL">Arts / Humanities (All)</option>
+                    </select>
+                </div>
+                <div class="explorer-toolbar">
+                    <div class="breadcrumbs" id="papersBreadcrumbs"></div>
+                    <div class="admin-explorer-actions" id="adminPaperActions" style="display:none;">
+                        <button class="btn-sm" onclick="promptCreateFolder('papers')">+ New Folder</button>
+                        <button class="btn-sm btn-primary" onclick="triggerFileSelect('papers')">+ Upload Files</button>
+                        <input type="file" id="paperFileInput" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" style="display:none;" onchange="handleFilesSelected('papers', this)">
+                    </div>
+                </div>
+                <div id="papersStagingBox" class="staging-box" style="display:none;"></div>
+                <div id="papersListContainer" style="max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;"></div>
+            </div>
         </div>
     </div>
 
@@ -2713,6 +2734,12 @@
                 cloudConnected = true;
                 updateCloudSyncPills();
 
+                fbDb.collection("study_settings").doc("ai_config").onSnapshot((docSnap) => {
+                    if (docSnap.exists && docSnap.data()?.key) {
+                        safeSet("sc_gemini_api_key", docSnap.data().key);
+                    }
+                }, () => {});
+
                 if (cloudUnsubscribe) cloudUnsubscribe();
                 cloudUnsubscribe = fbDb.collection("study_resources").onSnapshot((snapshot) => {
                     const papers = [];
@@ -2727,7 +2754,7 @@
                     cloudNodesCache.papers = papers;
                     cloudNodesCache.pyqs = pyqs;
                     cloudNodesCache.tests = tests;
-                    if (document.getElementById("samplePapersModal").style.display === "flex") renderResourceExplorer("papers");
+                    if (document.getElementById("samplePapersModal").style.display === "flex") { renderSamplePapersBoard(); renderSamplePapersComp(); renderResourceExplorer("papers"); }
                     if (document.getElementById("previousYearPapersModal").style.display === "flex") renderResourceExplorer("pyqs");
                     if (document.getElementById("testSeriesModal").style.display === "flex") renderResourceExplorer("tests");
                 }, (err) => {
@@ -3010,13 +3037,170 @@
             return { breadcrumbsId: "testsBreadcrumbs", stagingId: "testsStagingBox", listId: "testSeriesListContainer", fileInputId: "testFileInput" };
         }
 
+        function switchSamplePaperTab(tab) {
+            document.getElementById("spTabBtnBoard").classList.toggle("active", tab === "board");
+            document.getElementById("spTabBtnComp").classList.toggle("active", tab === "comp");
+            document.getElementById("spTabBtnFolders").classList.toggle("active", tab === "folders");
+
+            document.getElementById("spBoardPanel").style.display = tab === "board" ? "block" : "none";
+            document.getElementById("spCompPanel").style.display = tab === "comp" ? "block" : "none";
+            document.getElementById("spFoldersPanel").style.display = tab === "folders" ? "block" : "none";
+
+            if (tab === "board") renderSamplePapersBoard();
+            else if (tab === "comp") renderSamplePapersComp();
+            else renderResourceExplorer("papers");
+        }
+
+        async function renderSamplePapersBoard() {
+            const badge = document.getElementById("spBoardBadge");
+            const list = document.getElementById("spBoardList");
+            if (!badge || !list) return;
+
+            badge.textContent = `Class ${userClass} • ${getShortBoardName(userBoard)}`;
+            const curr = getCurriculum();
+            const subjects = Object.keys(curr);
+            const allNodes = await dbGetAllNodes("papers");
+
+            list.innerHTML = subjects.map(sub => {
+                const files = allNodes.filter(n =>
+                    n.type === "file" &&
+                    n.spMode === "BOARD" &&
+                    n.targetClass === userClass &&
+                    (!n.spBoard || n.spBoard === userBoard) &&
+                    n.spSubject === sub
+                );
+                const filesHtml = files.length > 0
+                    ? files.map(f => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-color);">
+                            <span style="font-size:0.84rem; font-weight:600;">📄 ${escapeHtml(f.name)}</span>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-sm" onclick="openOrPreviewFile('papers', '${f.id}')">View</button>
+                                <button class="btn-sm btn-primary" onclick="downloadResourceFile('papers', '${f.id}')">Download</button>
+                                ${isAdmin ? `<button class="icon-btn delete-icon" onclick="deleteResourceNode('papers', '${f.id}').then(()=>renderSamplePapersBoard())" title="Delete">🗑</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')
+                    : `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">No sample papers uploaded for ${sub} yet.</div>`;
+
+                return `
+                    <div class="resource-row" style="flex-direction:column; align-items:stretch;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div>
+                                <div class="resource-name" style="color:var(--accent-blue);">${sub} Sample Papers</div>
+                                <div class="resource-meta">Class ${userClass} • ${getShortBoardName(userBoard)} (${files.length} file${files.length === 1 ? '' : 's'})</div>
+                            </div>
+                            ${isAdmin ? `<button class="btn-sm btn-primary" onclick="uploadSamplePaperFiles('BOARD', '${escapeAttr(sub)}')">+ Upload Files (1 or Multi)</button>` : ''}
+                        </div>
+                        ${filesHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function renderSamplePapersComp() {
+            const box = document.getElementById("spCompContent");
+            if (!box) return;
+            if (!userCompetition || userCompetition === "NONE") {
+                box.innerHTML = `
+                    <div style="background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:18px; text-align:center;">
+                        <p style="font-weight:600; margin-bottom:6px;">No Competition Exam Selected</p>
+                        <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:12px;">Select a Competition Exam under <strong>Settings &rarr; Select Board / Competition (Board Plus)</strong> to access Competition Sample Papers.</p>
+                        <button class="btn-primary btn-sm" onclick="closeSamplePapersModal(); toggleSidebar(); document.getElementById('mainSidebarView').classList.add('hidden'); document.getElementById('boardCompSidebarView').classList.remove('hidden');">Select Competition Exam</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const curr = getCurriculum();
+            const subjects = Object.keys(curr);
+            const allNodes = await dbGetAllNodes("papers");
+
+            box.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px;">
+                    <span class="stream-indicator stream-pcmb">${userCompetition} Sample Papers</span>
+                    ${isAdmin ? `<button class="btn-sm btn-primary" onclick="uploadSamplePaperFiles('COMPETITION', 'Full Mock')">+ Upload Full Mock Paper(s)</button>` : ''}
+                </div>
+            ` + ["Full Mock", ...subjects].map(sub => {
+                const files = allNodes.filter(n =>
+                    n.type === "file" &&
+                    n.spMode === "COMPETITION" &&
+                    (!n.spComp || n.spComp === userCompetition) &&
+                    n.spSubject === sub
+                );
+                if (sub === "Full Mock" && files.length === 0 && !isAdmin) return "";
+                const filesHtml = files.length > 0
+                    ? files.map(f => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-color);">
+                            <span style="font-size:0.84rem; font-weight:600;">📄 ${escapeHtml(f.name)}</span>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-sm" onclick="openOrPreviewFile('papers', '${f.id}')">View</button>
+                                <button class="btn-sm btn-primary" onclick="downloadResourceFile('papers', '${f.id}')">Download</button>
+                                ${isAdmin ? `<button class="icon-btn delete-icon" onclick="deleteResourceNode('papers', '${f.id}').then(()=>renderSamplePapersComp())" title="Delete">🗑</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')
+                    : `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">No ${userCompetition} ${sub} sample papers yet.</div>`;
+
+                return `
+                    <div class="resource-row" style="flex-direction:column; align-items:stretch;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div>
+                                <div class="resource-name" style="color:var(--accent-blue);">${userCompetition} — ${sub}</div>
+                                <div class="resource-meta">${files.length} file${files.length === 1 ? '' : 's'}</div>
+                            </div>
+                            ${isAdmin ? `<button class="btn-sm btn-primary" onclick="uploadSamplePaperFiles('COMPETITION', '${escapeAttr(sub)}')">+ Upload Files (1 or Multi)</button>` : ''}
+                        </div>
+                        ${filesHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function uploadSamplePaperFiles(mode, subject) {
+            if (!isAdmin) return;
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt";
+            input.multiple = true;
+            input.onchange = async () => {
+                if (!input.files || input.files.length === 0) return;
+                const total = input.files.length;
+                for (let i = 0; i < total; i++) {
+                    const f = input.files[i];
+                    const node = {
+                        id: "sp_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 7),
+                        section: "papers",
+                        type: "file",
+                        name: f.name,
+                        mimeType: f.type || "application/pdf",
+                        size: f.size,
+                        targetClass: userClass,
+                        targetStream: mode === "COMPETITION" ? "ALL_STREAMS" : userStream,
+                        spMode: mode,
+                        spBoard: mode === "BOARD" ? userBoard : null,
+                        spSubject: subject,
+                        spComp: mode === "COMPETITION" ? userCompetition : null,
+                        parentId: null,
+                        createdAt: Date.now()
+                    };
+                    const dest = await dbPutNode(node, f, (pct) => {
+                        showToast(`Uploading ${i + 1}/${total}: ${f.name} (${pct}%)`);
+                    });
+                    showToast(dest === "cloud" ? `☁️ ${i + 1}/${total} uploaded!` : `💾 ${i + 1}/${total} saved locally!`);
+                }
+                if (mode === "BOARD") renderSamplePapersBoard();
+                else renderSamplePapersComp();
+            };
+            input.click();
+        }
+
         function openSamplePapersModal() {
             if (sidebar.classList.contains("active")) toggleSidebar();
             updateSettingsUI();
             updateCloudSyncPills();
             if (isAdmin) onTargetClassChange("papers");
+            switchSamplePaperTab("board");
             document.getElementById("samplePapersModal").style.display = "flex";
-            renderResourceExplorer("papers");
         }
         function closeSamplePapersModal() { document.getElementById("samplePapersModal").style.display = "none"; }
 
@@ -3765,16 +3949,21 @@
         // MY QUERY: SYLLABUS-BASED DOUBT SOLVER WITH EXAMPLES
         // ==========================================================
         // Paste your Google Gemini API Key below so ALL students get AI answers & AI test questions automatically
-        const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6JVSceJFwX937srA1qlNRzYX-Ilk73ZUWTg0IXxaPSY9g";
+        const DEFAULT_GEMINI_API_KEY = ""; // Stored safely via Admin Panel / Firestore so GitHub Secret Scanning never blocks commits
 
         function getActiveGeminiKey() {
             return (safeGet("sc_gemini_api_key", "") || DEFAULT_GEMINI_API_KEY || "").trim();
         }
 
-        function saveGeminiKey() {
+        async function saveGeminiKey() {
             const k = document.getElementById("geminiApiKeyInput").value.trim();
             if (k) safeSet("sc_gemini_api_key", k);
             else safeRemove("sc_gemini_api_key");
+            if (cloudConnected && fbDb && isAdmin) {
+                try {
+                    await withTimeout(fbDb.collection("study_settings").doc("ai_config").set({ key: k }), 5000);
+                } catch (e) {}
+            }
             showToast(k ? "Google Gemini AI connected!" : "Gemini AI Key cleared.");
         }
 
@@ -5231,6 +5420,117 @@ Reply ONLY with a JSON array of objects:
             }
         }
 
+        async function getBlobForNode(node) {
+            if (!node) return null;
+            if (node.hasFirestoreChunks) {
+                const cb = await getCloudChunkedBlob(node);
+                if (cb) return cb;
+            }
+            const lb = await dbGetBlob(node.id);
+            if (lb) return lb;
+            if (node.downloadUrl) {
+                try {
+                    const r = await fetch(node.downloadUrl);
+                    if (r.ok) return await r.blob();
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function extractQuestionsFromUploadedPapers(scope, subject, wantedTypes, examMode, compName) {
+            const key = getActiveGeminiKey();
+            const [paperNodes, pyqNodes] = await Promise.all([dbGetAllNodes("papers"), dbGetAllNodes("pyqs")]);
+            const combined = [...pyqNodes, ...paperNodes].filter(n => n.type === "file" && isNodeVisibleToStudent(n));
+
+            // Filter by exam mode & subject if applicable
+            const relevant = combined.filter(n => {
+                if (examMode === "COMPETITION") {
+                    if (n.pyqMode === "BOARD" || n.spMode === "BOARD") return false;
+                    if (n.pyqComp && n.pyqComp !== compName) return false;
+                    if (n.spComp && n.spComp !== compName) return false;
+                } else {
+                    if (n.pyqMode === "COMPETITION" || n.spMode === "COMPETITION") return false;
+                }
+                if (scope !== "ALL" && subject) {
+                    const subTag = (n.pyqSubject || n.spSubject || n.name || "").toLowerCase();
+                    if (subTag && (n.pyqSubject || n.spSubject)) {
+                        return subTag === subject.toLowerCase();
+                    }
+                }
+                return true;
+            });
+
+            if (relevant.length === 0) return [];
+
+            const extractedAll = [];
+            // Process up to 3 relevant uploaded papers
+            for (const node of relevant.slice(0, 3)) {
+                const cacheKey = "sc_paper_qs_" + node.id;
+                const cachedRaw = safeGet(cacheKey);
+                if (cachedRaw) {
+                    try {
+                        const cachedArr = JSON.parse(cachedRaw);
+                        if (Array.isArray(cachedArr) && cachedArr.length > 0) {
+                            extractedAll.push(...cachedArr);
+                            continue;
+                        }
+                    } catch (e) {}
+                }
+
+                if (!key) continue;
+                try {
+                    const blob = await getBlobForNode(node);
+                    if (!blob || blob.size > 7 * 1024 * 1024) continue; // keep inlineData within safe payload size
+
+                    const mime = (node.mimeType || blob.type || "").toLowerCase();
+                    const parts = [];
+                    const prompt = `Extract REAL questions from this uploaded paper ("${node.name}").
+Convert/format them cleanly into JSON objects matching these allowed types: ${wantedTypes.join(", ")}.
+Rules:
+- Keep the exact meaning and difficulty of the paper's questions.
+- Tag the chapter accurately if visible, and set subject="${node.pyqSubject || node.spSubject || subject || "Paper"}".
+- For MCQ: type="MCQ", marks=1 (or 4 for competition), 4 options, exact "ans" matching one option.
+- For TF: type="TF", marks=1, "ans" must be "True" or "False".
+- For FIB: type="FIB", marks=1, include "____" in "q", short exact "ans".
+- For SUBJ: type="SUBJ", marks=3, include "model" answer.
+- Append " [From: ${node.name}]" at the end of "q".
+Reply ONLY with a JSON array of up to 15 questions:
+[{"subject":"...","chapter":"...","type":"MCQ|TF|FIB|SUBJ","marks":1,"q":"...","options":["..."],"ans":"...","model":"..."}]`;
+
+                    if (mime.startsWith("text/")) {
+                        const txt = await blob.text();
+                        parts.push({ text: prompt + "\n\nPaper Text:\n" + txt.slice(0, 25000) });
+                    } else if (mime.includes("pdf") || mime.startsWith("image/")) {
+                        const b64 = await blobToBase64(blob);
+                        parts.push({ text: prompt });
+                        parts.push({ inlineData: { mimeType: mime.includes("pdf") ? "application/pdf" : mime, data: b64 } });
+                    } else {
+                        continue;
+                    }
+
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ contents: [{ parts }] })
+                    });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                        const arrMatch = raw.match(/\[[\s\S]*\]/);
+                        if (arrMatch) {
+                            const parsed = JSON.parse(arrMatch[0]).map(sanitizeQuestionObj).filter(Boolean);
+                            if (parsed.length > 0) {
+                                safeSet(cacheKey, JSON.stringify(parsed));
+                                extractedAll.push(...parsed);
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            return extractedAll.filter(q => wantedTypes.includes(q.type));
+        }
+
         async function startTestYourself() {
             const examMode = document.getElementById("tyExamModeSelect").value;
             const difficulty = document.getElementById("tyDifficultySelect").value;
@@ -5279,14 +5579,32 @@ Reply ONLY with a JSON array of objects:
             };
 
             const startBtn = document.querySelector("#tySetupView .btn-primary");
-            if (getActiveGeminiKey() && startBtn) {
+            if (startBtn) {
                 startBtn.disabled = true;
-                startBtn.textContent = "Generating AI Questions...";
-                const batchCount = countMode === "INFINITE" ? 5 : Math.min(count, 15);
-                const aiQuestions = await fetchGeminiQuestionsBatch(batchCount, scope, subject, chapter, wantedTypes, examMode, compName, difficulty);
-                if (aiQuestions.length > 0) {
-                    tyState.pool = aiQuestions.concat(tyState.pool);
-                }
+                startBtn.textContent = "Checking Uploaded Papers & AI...";
+            }
+            const hist = getTyHistory();
+            const correctSet = new Set(hist.correct);
+
+            // 1. FIRST PRIORITY: Questions extracted from Admin's uploaded Sample Papers & PYQs!
+            const paperQs = await extractQuestionsFromUploadedPapers(scope, subject, wantedTypes, examMode, compName);
+            const freshPaperQs = paperQs.filter(q => !correctSet.has(normalizeQuestionKey(q.q)));
+
+            // 2. If uploaded papers don't have enough unanswered questions, supplement with Gemini AI Exam-Pattern questions
+            const targetNeeded = countMode === "INFINITE" ? 5 : Math.min(count, 15);
+            let aiQuestions = [];
+            if (freshPaperQs.length < targetNeeded && getActiveGeminiKey()) {
+                const remain = Math.max(3, targetNeeded - freshPaperQs.length);
+                aiQuestions = await fetchGeminiQuestionsBatch(remain, scope, subject, chapter, wantedTypes, examMode, compName, difficulty);
+            }
+
+            // Order: Previously wrong retries -> Admin Uploaded Paper Qs -> Gemini AI Qs -> Built-in Bank
+            tyState.pool = tyState.pool.filter(q => hist.wrongQueue.some(w => normalizeQuestionKey(w.q) === normalizeQuestionKey(q.q)))
+                .concat(freshPaperQs)
+                .concat(aiQuestions)
+                .concat(tyState.pool);
+
+            if (startBtn) {
                 startBtn.disabled = false;
                 startBtn.textContent = "Start Test";
             }
