@@ -1117,7 +1117,6 @@
                     <option value="NEET UG">NEET UG (Medical)</option>
                     <option value="CUET UG">CUET UG (University Entrance)</option>
                     <option value="NDA / Defence">NDA / Defence</option>
-                    <option value="Olympiads / Foundation">Olympiads / NTSE / Foundation (9th-10th)</option>
                     <option value="CA Foundation">CA Foundation (Commerce)</option>
                     <option value="CLAT">CLAT (Law / Humanities)</option>
                 </select>
@@ -1578,7 +1577,6 @@
                         <option value="NEET UG">NEET UG</option>
                         <option value="CUET UG">CUET UG</option>
                         <option value="NDA / Defence">NDA / Defence</option>
-                        <option value="Olympiads / Foundation">Olympiads / Foundation</option>
                         <option value="CA Foundation">CA Foundation</option>
                         <option value="CLAT">CLAT</option>
                     </select>
@@ -1872,6 +1870,7 @@
         let userBoard = safeGet("userBoard", "CBSE") || "CBSE";
         if (userBoard !== "CBSE" && userBoard !== "MP Board (MPBSE)") { userBoard = "CBSE"; safeSet("userBoard", "CBSE"); }
         let userCompetition = safeGet("userCompetition", "NONE") || "NONE";
+        if (userCompetition === "Olympiads / Foundation") { userCompetition = "NONE"; safeSet("userCompetition", "NONE"); }
         let isAdmin = safeGet("isAdmin") === "true";
 
         function getStreamDisplayLabel(cls, strm) {
