@@ -1102,28 +1102,13 @@
                 <h2>Board / Competition</h2>
             </div>
             <div class="form-group">
-                <label>Select Your Board (All-India &amp; State):</label>
+                <label>Select Your Board:</label>
                 <select id="userBoardSelect" class="form-control" onchange="saveBoardAndCompetition()">
-                    <option value="CBSE">CBSE (All India)</option>
-                    <option value="ICSE / ISC">ICSE / ISC (CISCE)</option>
-                    <option value="NIOS">NIOS (Open Schooling)</option>
-                    <option value="UP Board (UPMSP)">UP Board (UPMSP)</option>
+                    <option value="CBSE">CBSE</option>
                     <option value="MP Board (MPBSE)">MP Board (MPBSE)</option>
-                    <option value="RBSE (Rajasthan)">Rajasthan Board (RBSE)</option>
-                    <option value="Bihar Board (BSEB)">Bihar Board (BSEB)</option>
-                    <option value="Maharashtra Board (MSBSHSE)">Maharashtra Board (MSBSHSE)</option>
-                    <option value="Gujarat Board (GSEB)">Gujarat Board (GSEB)</option>
-                    <option value="West Bengal Board">West Bengal (WBBSE / WBCHSE)</option>
-                    <option value="Karnataka Board (KSEAB)">Karnataka Board (KSEAB)</option>
-                    <option value="Tamil Nadu State Board">Tamil Nadu State Board</option>
-                    <option value="Kerala Board (SCERT)">Kerala Board (SCERT)</option>
-                    <option value="AP / Telangana Board">Andhra Pradesh / Telangana Board</option>
-                    <option value="Punjab Board (PSEB)">Punjab Board (PSEB)</option>
-                    <option value="Haryana Board (HBSE)">Haryana Board (HBSE)</option>
-                    <option value="Other State Board">Other State Board</option>
                 </select>
             </div>
-            <div style="margin-top:14px; padding:12px; background:var(--bg-color); border:1px solid var(--accent-blue); border-radius:8px;">
+            <div style="margin-top:14px; padding:12px;            <div style="margin-top:14px; padding:12px; background:var(--bg-color); border:1px solid var(--accent-blue); border-radius:8px;">
                 <div style="font-weight:700; font-size:0.85rem; color:var(--accent-blue); margin-bottom:6px;">+ Board Plus (Competition Exam)</div>
                 <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">Optionally add a competitive exam to unlock competition-level questions in Test Yourself:</p>
                 <select id="userCompSelect" class="form-control" onchange="saveBoardAndCompetition()">
@@ -1396,42 +1381,64 @@
             <button class="close-modal" onclick="closePreviousYearPapersModal()">&times;</button>
             <h2>Previous Year Papers</h2>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px;">
-                <p style="color: var(--text-muted); font-size: 0.85rem;">Browse folders, view, or download previous year papers:</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem;">Last 5 years Board &amp; Competition papers + Admin uploaded PDFs:</p>
                 <span class="cloud-sync-pill" style="font-size:0.75rem; padding:2px 8px; border-radius:10px; background:rgba(56,189,248,0.12); color:var(--accent-blue);"></span>
             </div>
 
-            <div id="adminPyqTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
-                <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
-                <select id="pyqsTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('pyqs')">
-                    <option value="9th">Class 9th</option>
-                    <option value="10th">Class 10th</option>
-                    <option value="11th">Class 11th</option>
-                    <option value="12th" selected>Class 12th</option>
-                </select>
-                <select id="pyqsTargetStream" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('pyqs')">
-                    <option value="ALL_STREAMS">All Streams (Class-wide)</option>
-                    <option value="SCI_ALL">Science (PCM + PCB + PCMB)</option>
-                    <option value="PCM">PCM (+ PCMB)</option>
-                    <option value="PCB">PCB (+ PCMB)</option>
-                    <option value="PCMB">PCMB Only</option>
-                    <option value="MATHS_ALL">Maths (PCM + PCMB + Comm Maths)</option>
-                    <option value="COMM_ALL">Commerce (All)</option>
-                    <option value="COMM_MATH">Commerce with Maths</option>
-                    <option value="COMM_NO_MATH">Commerce without Maths</option>
-                    <option value="ARTS_ALL">Arts / Humanities (All)</option>
-                </select>
-            </div>
-            <div class="explorer-toolbar">
-                <div class="breadcrumbs" id="pyqsBreadcrumbs"></div>
-                <div class="admin-explorer-actions" id="adminPyqActions" style="display:none;">
-                    <button class="btn-sm" onclick="promptCreateFolder('pyqs')">+ New Folder</button>
-                    <button class="btn-sm btn-primary" onclick="triggerFileSelect('pyqs')">+ Upload Files</button>
-                    <input type="file" id="pyqFileInput" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" style="display:none;" onchange="handleFilesSelected('pyqs', this)">
-                </div>
+            <div class="tabs-container" style="margin:12px 0 10px 0;">
+                <button id="pyqTabBtnBoard" class="tab-btn active" onclick="switchPyqTab('board')">Board PYQs (5 Yrs)</button>
+                <button id="pyqTabBtnComp" class="tab-btn" onclick="switchPyqTab('comp')">Competition PYQs (5 Yrs)</button>
+                <button id="pyqTabBtnAdmin" class="tab-btn" onclick="switchPyqTab('admin')">Uploaded PDFs</button>
             </div>
 
-            <div id="pyqsStagingBox" class="staging-box" style="display:none;"></div>
-            <div id="pyqsListContainer" style="max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;"></div>
+            <!-- Tab 1: Last 5 Years Board PYQs -->
+            <div id="pyqBoardPanel">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                    <span id="pyqBoardBadge" class="stream-indicator stream-pcm">12th • CBSE</span>
+                    <select id="pyqBoardSubjectSelect" class="form-control" style="width:auto; padding:5px 10px; font-size:0.84rem;" onchange="renderBoard5YrPyqs()"></select>
+                </div>
+                <div id="pyqBoardList" style="max-height:300px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <!-- Tab 2: Last 5 Years Competition PYQs -->
+            <div id="pyqCompPanel" style="display:none;">
+                <div id="pyqCompContent" style="max-height:330px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <!-- Tab 3: Admin Uploaded Files -->
+            <div id="pyqAdminPanel" style="display:none;">
+                <div id="adminPyqTargetBar" style="display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px; padding:8px 10px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px;">
+                    <span style="font-size:0.78rem; font-weight:700; color:var(--accent-blue);">Upload / Filter For:</span>
+                    <select id="pyqsTargetClass" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="onTargetClassChange('pyqs')">
+                        <option value="9th">Class 9th</option>
+                        <option value="10th">Class 10th</option>
+                        <option value="11th">Class 11th</option>
+                        <option value="12th" selected>Class 12th</option>
+                    </select>
+                    <select id="pyqsTargetStream" class="form-control" style="width:auto; padding:4px 8px; font-size:0.8rem;" onchange="renderResourceExplorer('pyqs')">
+                        <option value="ALL_STREAMS">All Streams (Class-wide)</option>
+                        <option value="SCI_ALL">Science (PCM + PCB + PCMB)</option>
+                        <option value="PCM">PCM (+ PCMB)</option>
+                        <option value="PCB">PCB (+ PCMB)</option>
+                        <option value="PCMB">PCMB Only</option>
+                        <option value="MATHS_ALL">Maths (PCM + PCMB + Comm Maths)</option>
+                        <option value="COMM_ALL">Commerce (All)</option>
+                        <option value="COMM_MATH">Commerce with Maths</option>
+                        <option value="COMM_NO_MATH">Commerce without Maths</option>
+                        <option value="ARTS_ALL">Arts / Humanities (All)</option>
+                    </select>
+                </div>
+                <div class="explorer-toolbar">
+                    <div class="breadcrumbs" id="pyqsBreadcrumbs"></div>
+                    <div class="admin-explorer-actions" id="adminPyqActions" style="display:none;">
+                        <button class="btn-sm" onclick="promptCreateFolder('pyqs')">+ New Folder</button>
+                        <button class="btn-sm btn-primary" onclick="triggerFileSelect('pyqs')">+ Upload Files</button>
+                        <input type="file" id="pyqFileInput" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" style="display:none;" onchange="handleFilesSelected('pyqs', this)">
+                    </div>
+                </div>
+                <div id="pyqsStagingBox" class="staging-box" style="display:none;"></div>
+                <div id="pyqsListContainer" style="max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;"></div>
+            </div>
         </div>
     </div>
 
@@ -1863,6 +1870,7 @@
         let userClass = safeGet("userClass", "12th") || "12th";
         let userStream = safeGet("userStream", "PCM") || "PCM";
         let userBoard = safeGet("userBoard", "CBSE") || "CBSE";
+        if (userBoard !== "CBSE" && userBoard !== "MP Board (MPBSE)") { userBoard = "CBSE"; safeSet("userBoard", "CBSE"); }
         let userCompetition = safeGet("userCompetition", "NONE") || "NONE";
         let isAdmin = safeGet("isAdmin") === "true";
 
@@ -2807,13 +2815,185 @@
         }
         function closeSamplePapersModal() { document.getElementById("samplePapersModal").style.display = "none"; }
 
-        function openPreviousYearPapersModal() {
+        function switchPyqTab(tab) {
+            document.getElementById("pyqTabBtnBoard").classList.toggle("active", tab === "board");
+            document.getElementById("pyqTabBtnComp").classList.toggle("active", tab === "comp");
+            document.getElementById("pyqTabBtnAdmin").classList.toggle("active", tab === "admin");
+
+            document.getElementById("pyqBoardPanel").style.display = tab === "board" ? "block" : "none";
+            document.getElementById("pyqCompPanel").style.display = tab === "comp" ? "block" : "none";
+            document.getElementById("pyqAdminPanel").style.display = tab === "admin" ? "block" : "none";
+
+            if (tab === "board") renderBoard5YrPyqs();
+            else if (tab === "comp") renderComp5YrPyqs();
+            else renderResourceExplorer("pyqs");
+        }
+
+        function populatePyqBoardSubjects() {
+            const sel = document.getElementById("pyqBoardSubjectSelect");
+            if (!sel) return;
+            const curr = getCurriculum();
+            sel.innerHTML = "";
+            Object.keys(curr).forEach(sub => {
+                const opt = document.createElement("option");
+                opt.value = sub;
+                opt.textContent = sub;
+                sel.appendChild(opt);
+            });
+        }
+
+        async function renderBoard5YrPyqs() {
+            const badge = document.getElementById("pyqBoardBadge");
+            const list = document.getElementById("pyqBoardList");
+            const subSel = document.getElementById("pyqBoardSubjectSelect");
+            if (!badge || !list || !subSel) return;
+
+            const sub = subSel.value || Object.keys(getCurriculum())[0] || "Subject";
+            badge.textContent = `Class ${userClass} • ${userBoard} (Annual)`;
+
+            const allNodes = await dbGetAllNodes("pyqs");
+            const years = [2026, 2025, 2024, 2023, 2022];
+
+            list.innerHTML = years.map(yr => {
+                const matchedFiles = allNodes.filter(n =>
+                    n.type === "file" &&
+                    n.pyqMode === "BOARD" &&
+                    Number(n.pyqYear) === yr &&
+                    n.targetClass === userClass &&
+                    (!n.pyqBoard || n.pyqBoard === userBoard) &&
+                    (!n.pyqSubject || n.pyqSubject === sub)
+                );
+
+                const filesHtml = matchedFiles.length > 0
+                    ? matchedFiles.map(f => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-color);">
+                            <span style="font-size:0.84rem; font-weight:600;">📄 ${escapeHtml(f.name)}</span>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-sm" onclick="openOrPreviewFile('pyqs', '${f.id}')">View</button>
+                                <button class="btn-sm btn-primary" onclick="downloadResourceFile('pyqs', '${f.id}')">Download</button>
+                                ${isAdmin ? `<button class="icon-btn delete-icon" onclick="deleteResourceNode('pyqs', '${f.id}').then(()=>renderBoard5YrPyqs())" title="Delete">🗑</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')
+                    : `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Original PDF not uploaded yet.</div>`;
+
+                return `
+                    <div class="resource-row" style="flex-direction:column; align-items:stretch;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <div>
+                                <div class="resource-name">${userBoard} Class ${userClass} ${sub} — ${yr}</div>
+                                <div class="resource-meta">Original Annual Board Paper (${yr})</div>
+                            </div>
+                            ${isAdmin ? `<button class="btn-sm btn-primary" onclick="uploadDirectPyqPdf('BOARD', '${escapeAttr(sub)}', ${yr})">+ Upload Original PDF</button>` : ''}
+                        </div>
+                        ${filesHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function renderComp5YrPyqs() {
+            const box = document.getElementById("pyqCompContent");
+            if (!box) return;
+            if (!userCompetition || userCompetition === "NONE") {
+                box.innerHTML = `
+                    <div style="background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:18px; text-align:center;">
+                        <p style="font-weight:600; margin-bottom:6px;">No Competition Exam Selected</p>
+                        <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:12px;">Select a Competition Exam under <strong>Settings &rarr; Select Board / Competition (Board Plus)</strong> to access the last 5 years of original Competition PDFs.</p>
+                        <button class="btn-primary btn-sm" onclick="closePreviousYearPapersModal(); toggleSidebar(); document.getElementById('mainSidebarView').classList.add('hidden'); document.getElementById('boardCompSidebarView').classList.remove('hidden');">Select Competition Exam</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const allNodes = await dbGetAllNodes("pyqs");
+            const years = [2026, 2025, 2024, 2023, 2022];
+
+            box.innerHTML = `
+                <div style="margin-bottom:6px;">
+                    <span class="stream-indicator stream-pcmb">${userCompetition} • Original PYQ PDFs</span>
+                </div>
+            ` + years.map(yr => {
+                const matchedFiles = allNodes.filter(n =>
+                    n.type === "file" &&
+                    n.pyqMode === "COMPETITION" &&
+                    Number(n.pyqYear) === yr &&
+                    (!n.pyqComp || n.pyqComp === userCompetition)
+                );
+
+                const filesHtml = matchedFiles.length > 0
+                    ? matchedFiles.map(f => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-color);">
+                            <span style="font-size:0.84rem; font-weight:600;">📄 ${escapeHtml(f.name)}</span>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-sm" onclick="openOrPreviewFile('pyqs', '${f.id}')">View</button>
+                                <button class="btn-sm btn-primary" onclick="downloadResourceFile('pyqs', '${f.id}')">Download</button>
+                                ${isAdmin ? `<button class="icon-btn delete-icon" onclick="deleteResourceNode('pyqs', '${f.id}').then(()=>renderComp5YrPyqs())" title="Delete">🗑</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')
+                    : `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Original PDF not uploaded yet.</div>`;
+
+                return `
+                    <div class="resource-row" style="flex-direction:column; align-items:stretch;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <div>
+                                <div class="resource-name">${userCompetition} — ${yr} Paper</div>
+                                <div class="resource-meta">Original Previous Year Paper (${yr})</div>
+                            </div>
+                            ${isAdmin ? `<button class="btn-sm btn-primary" onclick="uploadDirectPyqPdf('COMPETITION', '', ${yr})">+ Upload Original PDF</button>` : ''}
+                        </div>
+                        ${filesHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function uploadDirectPyqPdf(mode, subject, year) {
+            if (!isAdmin) return;
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = ".pdf,.doc,.docx,.png,.jpg,.jpeg";
+            input.multiple = true;
+            input.onchange = async () => {
+                if (!input.files || input.files.length === 0) return;
+                showToast("Uploading original PDF...");
+                for (let i = 0; i < input.files.length; i++) {
+                    const f = input.files[i];
+                    const node = {
+                        id: "pyq_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 7),
+                        section: "pyqs",
+                        type: "file",
+                        name: f.name,
+                        mimeType: f.type || "application/pdf",
+                        size: f.size,
+                        targetClass: userClass,
+                        targetStream: mode === "COMPETITION" ? "ALL_STREAMS" : userStream,
+                        pyqMode: mode,
+                        pyqYear: year,
+                        pyqBoard: mode === "BOARD" ? userBoard : null,
+                        pyqSubject: mode === "BOARD" ? subject : null,
+                        pyqComp: mode === "COMPETITION" ? userCompetition : null,
+                        parentId: null,
+                        createdAt: Date.now()
+                    };
+                    await dbPutNode(node, f);
+                }
+                showToast("Original PDF uploaded!");
+                if (mode === "BOARD") renderBoard5YrPyqs();
+                else renderComp5YrPyqs();
+            };
+            input.click();
+        }
+
+                function openPreviousYearPapersModal() {
             if (sidebar.classList.contains("active")) toggleSidebar();
             updateSettingsUI();
             updateCloudSyncPills();
             if (isAdmin) onTargetClassChange("pyqs");
+            populatePyqBoardSubjects();
+            switchPyqTab("board");
             document.getElementById("previousYearPapersModal").style.display = "flex";
-            renderResourceExplorer("pyqs");
         }
         function closePreviousYearPapersModal() { document.getElementById("previousYearPapersModal").style.display = "none"; }
 
