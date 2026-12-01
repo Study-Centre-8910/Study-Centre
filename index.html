@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Study Centre</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Carlito:wght@400;700&family=Merriweather:wght@400;700&family=Righteous&family=Pacifico&family=JetBrains+Mono:wght@400;600;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
     <!-- Firebase SDKs for Cloud Sync (Firestore + Storage) -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -45,7 +45,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: var(--app-font, 'Inter', 'Segoe UI', sans-serif);
         }
 
         body {
@@ -1129,6 +1129,28 @@
                 <button class="back-sidebar-btn" id="backToSettingsBtn">&larr; Back</button>
                 <h2>My Theme</h2>
             </div>
+            <ul class="sidebar-nav">
+                <li>
+                    <div class="sidebar-nav-item" onclick="openThemeSubView('colorCodingSidebarView')">
+                        <span>🎨 Color Coding</span>
+                        <span>&rsaquo;</span>
+                    </div>
+                </li>
+                <li>
+                    <div class="sidebar-nav-item" onclick="openThemeSubView('fontStyleSidebarView')">
+                        <span>🔤 Font Style</span>
+                        <span>&rsaquo;</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Color Coding Sub-View -->
+        <div id="colorCodingSidebarView" class="sidebar-view hidden">
+            <div class="sidebar-header">
+                <button class="back-sidebar-btn" onclick="backToThemeMenu('colorCodingSidebarView')">&larr; Back</button>
+                <h2>Color Coding</h2>
+            </div>
             <div class="theme-options">
                 <div class="option-card" onclick="setTheme('dark')">
                     <span>Dark Theme (Default)</span>
@@ -1137,6 +1159,44 @@
                 <div class="option-card" onclick="setTheme('light')">
                     <span>Light Theme</span>
                     <span id="lightCheck" style="display:none;">&#10003;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Font Style Sub-View -->
+        <div id="fontStyleSidebarView" class="sidebar-view hidden">
+            <div class="sidebar-header">
+                <button class="back-sidebar-btn" onclick="backToThemeMenu('fontStyleSidebarView')">&larr; Back</button>
+                <h2>Font Style</h2>
+            </div>
+            <div class="font-options">
+                <div class="option-card" onclick="setAppFont('Inter')" style="font-family:'Inter',sans-serif;">
+                    <span>Inter (Default)</span>
+                    <span id="fontCheck_Inter">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFont('Calibri')" style="font-family:'Calibri','Carlito',sans-serif;">
+                    <span>Calibri</span>
+                    <span id="fontCheck_Calibri" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFont('Cambria')" style="font-family:'Cambria','Merriweather',Georgia,serif;">
+                    <span>Cambria</span>
+                    <span id="fontCheck_Cambria" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFont('Forte')" style="font-family:'Forte','Pacifico',cursive;">
+                    <span>Forte</span>
+                    <span id="fontCheck_Forte" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFont('Bauhaus 93')" style="font-family:'Bauhaus 93','Righteous',sans-serif;">
+                    <span>Bauhaus 93</span>
+                    <span id="fontCheck_Bauhaus93" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFont('JetBrains Mono')" style="font-family:'JetBrains Mono',monospace;">
+                    <span>JetBrains Mono (Code)</span>
+                    <span id="fontCheck_JetBrainsMono" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFont('Comic Neue')" style="font-family:'Comic Neue',cursive;">
+                    <span>Comic Neue (Handwritten)</span>
+                    <span id="fontCheck_ComicNeue" style="display:none;">&#10003;</span>
                 </div>
             </div>
         </div>
@@ -1882,19 +1942,24 @@
         if (userCompetition === "Olympiads / Foundation") { userCompetition = "NONE"; safeSet("userCompetition", "NONE"); }
         let isAdmin = safeGet("isAdmin") === "true";
 
+        function getShortBoardName(b) {
+            return (b && b.includes("MP")) ? "MPBSE" : (b || "CBSE");
+        }
+
         function getStreamDisplayLabel(cls, strm) {
+            const shortBoard = getShortBoardName(userBoard);
             const compSuffix = (userCompetition && userCompetition !== "NONE") ? ` + ${userCompetition}` : "";
-            if (cls === "9th" || cls === "10th") return `${cls} - ${userBoard}${compSuffix}`;
+            if (cls === "9th" || cls === "10th") return `${cls} • ${shortBoard}${compSuffix}`;
             const map = {
                 "PCM": "PCM",
                 "PCB": "PCB",
                 "PCMB": "PCMB",
                 "COMM_MATH": "Commerce (Maths)",
                 "COMM_NO_MATH": "Commerce",
-                "ARTS_CORE": "Arts / Humanities",
+                "ARTS_CORE": "Arts",
                 "ARTS_PSYCH": "Arts (Psych/Soc)"
             };
-            return `${cls} - ${map[strm] || strm} (${userBoard}${compSuffix})`;
+            return `${cls} ${map[strm] || strm} • ${shortBoard}${compSuffix}`;
         }
 
         function getDefaultCurriculum() {
@@ -2271,6 +2336,35 @@
             document.getElementById("adminPaperTargetBar").style.display = isAdmin ? "flex" : "none";
             document.getElementById("adminPyqTargetBar").style.display = isAdmin ? "flex" : "none";
             document.getElementById("adminTestTargetBar").style.display = isAdmin ? "flex" : "none";
+        }
+
+        function openThemeSubView(viewId) {
+            document.getElementById("themeSidebarView").classList.add("hidden");
+            document.getElementById(viewId).classList.remove("hidden");
+        }
+
+        function backToThemeMenu(fromId) {
+            document.getElementById(fromId).classList.add("hidden");
+            document.getElementById("themeSidebarView").classList.remove("hidden");
+        }
+
+        function setAppFont(fontName) {
+            const fontMap = {
+                "Inter": "'Inter', 'Segoe UI', sans-serif",
+                "Calibri": "'Calibri', 'Carlito', 'Inter', sans-serif",
+                "Cambria": "'Cambria', 'Merriweather', Georgia, serif",
+                "Forte": "'Forte', 'Pacifico', cursive",
+                "Bauhaus 93": "'Bauhaus 93', 'Righteous', sans-serif",
+                "JetBrains Mono": "'JetBrains Mono', monospace",
+                "Comic Neue": "'Comic Neue', cursive"
+            };
+            const stack = fontMap[fontName] || fontMap["Inter"];
+            document.documentElement.style.setProperty("--app-font", stack);
+            safeSet("appFont", fontName);
+            Object.keys(fontMap).forEach(f => {
+                const el = document.getElementById("fontCheck_" + f.replace(/\s+/g, ""));
+                if (el) el.style.display = (f === fontName) ? "inline" : "none";
+            });
         }
 
         function setTheme(theme) {
@@ -2703,17 +2797,21 @@
         }
 
         async function dbGetAllNodes(section) {
-            if (cloudConnected) {
-                return cloudNodesCache[section] || [];
-            }
             const db = await openResourceDB();
-            return new Promise((resolve, reject) => {
+            const localNodes = await new Promise((resolve, reject) => {
                 const tx = db.transaction("nodes", "readonly");
                 const idx = tx.objectStore("nodes").index("section");
                 const req = idx.getAll(section);
                 req.onsuccess = () => resolve(req.result || []);
                 req.onerror = () => reject(req.error);
             });
+            if (!cloudConnected) return localNodes;
+
+            const cloudNodes = cloudNodesCache[section] || [];
+            const byId = new Map();
+            localNodes.forEach(n => byId.set(n.id, n));
+            cloudNodes.forEach(n => byId.set(n.id, n));
+            return Array.from(byId.values());
         }
 
         function withTimeout(promise, ms, errMsg = "Request timed out") {
@@ -2818,17 +2916,24 @@
                 if (uploadedToCloud) {
                     try {
                         await withTimeout(fbDb.collection("study_resources").doc(node.id).set(node), 6000, "Firestore doc timeout");
-                        return;
+                        if (!cloudNodesCache[node.section]) cloudNodesCache[node.section] = [];
+                        cloudNodesCache[node.section] = cloudNodesCache[node.section].filter(x => x.id !== node.id);
+                        cloudNodesCache[node.section].push(node);
+                        return "cloud";
                     } catch (docErr) {
-                        showToast("Firebase Rules Error (" + (docErr?.code || "permission-denied") + ") — saved locally only.");
+                        cloudConnected = false;
+                        updateCloudSyncPills();
+                        showToast("Firebase Rules/Timeout (" + (docErr?.code || docErr?.message || "blocked") + ") — saved locally.");
                     }
                 } else {
-                    showToast("Cloud upload blocked (check Firestore Rules) — saved locally only.");
+                    cloudConnected = false;
+                    updateCloudSyncPills();
+                    showToast("Cloud upload blocked — saved locally on this device.");
                 }
             }
 
             const db = await openResourceDB();
-            return new Promise((resolve, reject) => {
+            await new Promise((resolve, reject) => {
                 const stores = fileBlob ? ["nodes", "blobs"] : ["nodes"];
                 const tx = db.transaction(stores, "readwrite");
                 tx.objectStore("nodes").put(node);
@@ -2838,6 +2943,7 @@
                 tx.oncomplete = () => resolve();
                 tx.onerror = () => reject(tx.error);
             });
+            return "local";
         }
 
         async function getCloudChunkedBlob(node) {
@@ -2872,9 +2978,11 @@
                             try { await fbDb.collection("study_file_chunks").doc(`${n.id}_${ci}`).delete(); } catch (e) {}
                         }
                     }
-                    await fbDb.collection("study_resources").doc(n.id).delete();
+                    try { await fbDb.collection("study_resources").doc(n.id).delete(); } catch (e) {}
+                    if (cloudNodesCache[n.section]) {
+                        cloudNodesCache[n.section] = cloudNodesCache[n.section].filter(x => x.id !== n.id);
+                    }
                 }
-                return;
             }
             const db = await openResourceDB();
             return new Promise((resolve, reject) => {
@@ -3074,11 +3182,11 @@
                         parentId: null,
                         createdAt: Date.now()
                     };
-                    await dbPutNode(node, f, (pct) => {
+                    const dest = await dbPutNode(node, f, (pct) => {
                         showToast(`Uploading ${f.name} (${pct}%)...`);
                     });
+                    showToast(dest === "cloud" ? `☁️ ${f.name} uploaded to Cloud!` : `💾 ${f.name} saved locally!`);
                 }
-                showToast("Original PDF uploaded!");
                 if (mode === "BOARD") renderBoard5YrPyqs();
                 else renderComp5YrPyqs();
             };
@@ -5376,6 +5484,8 @@ Reply JSON only: {"score": number_between_0_and_${q.marks}, "feedback": "short 1
             initFirebaseSync();
             let savedTheme = safeGet("theme", "dark") || "dark";
             setTheme(savedTheme);
+            let savedFont = safeGet("appFont", "Inter") || "Inter";
+            setAppFont(savedFont);
             updateSettingsUI();
             renderDashboard();
             renderCurrentTask();
