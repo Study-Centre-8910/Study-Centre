@@ -42,6 +42,10 @@
             --border-color: #d1d5db;
         }
 
+        html {
+            font-size: var(--root-font-size, 16px);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -53,7 +57,7 @@
             background-color: var(--bg-color);
             color: var(--text-main);
             padding: 24px;
-            font-size: 14px;
+            font-size: var(--app-font-size, 14px);
             overflow-x: hidden;
             transition: background-color 0.3s, color 0.3s;
         }
@@ -1143,6 +1147,12 @@
                         <span>&rsaquo;</span>
                     </div>
                 </li>
+                <li>
+                    <div class="sidebar-nav-item" onclick="openThemeSubView('fontSizeSidebarView')">
+                        <span>🔠 Font Size</span>
+                        <span>&rsaquo;</span>
+                    </div>
+                </li>
             </ul>
         </div>
 
@@ -1198,6 +1208,32 @@
                 <div class="option-card" onclick="setAppFont('Comic Neue')" style="font-family:'Comic Neue',cursive;">
                     <span>Comic Neue (Handwritten)</span>
                     <span id="fontCheck_ComicNeue" style="display:none;">&#10003;</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Font Size Sub-View -->
+        <div id="fontSizeSidebarView" class="sidebar-view hidden">
+            <div class="sidebar-header">
+                <button class="back-sidebar-btn" onclick="backToThemeMenu('fontSizeSidebarView')">&larr; Back</button>
+                <h2>Font Size</h2>
+            </div>
+            <div class="font-size-options">
+                <div class="option-card" onclick="setAppFontSize('very-small')">
+                    <span style="font-size:12px;">Very Small</span>
+                    <span id="fontSizeCheck_very-small" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFontSize('small')">
+                    <span style="font-size:13px;">Small</span>
+                    <span id="fontSizeCheck_small" style="display:none;">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFontSize('medium')">
+                    <span style="font-size:15px;">Medium (Default)</span>
+                    <span id="fontSizeCheck_medium">&#10003;</span>
+                </div>
+                <div class="option-card" onclick="setAppFontSize('large')">
+                    <span style="font-size:17px;">Large</span>
+                    <span id="fontSizeCheck_large" style="display:none;">&#10003;</span>
                 </div>
             </div>
         </div>
@@ -2401,6 +2437,23 @@
             Object.keys(fontMap).forEach(f => {
                 const el = document.getElementById("fontCheck_" + f.replace(/\s+/g, ""));
                 if (el) el.style.display = (f === fontName) ? "inline" : "none";
+            });
+        }
+
+        function setAppFontSize(sizeKey) {
+            const sizeMap = {
+                "very-small": { root: "13px", body: "12px" },
+                "small":      { root: "14.5px", body: "13px" },
+                "medium":     { root: "16px", body: "14px" },
+                "large":      { root: "18.5px", body: "16px" }
+            };
+            const chosen = sizeMap[sizeKey] || sizeMap["medium"];
+            document.documentElement.style.setProperty("--root-font-size", chosen.root);
+            document.documentElement.style.setProperty("--app-font-size", chosen.body);
+            safeSet("appFontSize", sizeKey);
+            ["very-small", "small", "medium", "large"].forEach(k => {
+                const el = document.getElementById("fontSizeCheck_" + k);
+                if (el) el.style.display = (k === sizeKey) ? "inline" : "none";
             });
         }
 
@@ -5892,6 +5945,8 @@ Reply JSON only: {"score": number_between_0_and_${q.marks}, "feedback": "short 1
             setTheme(savedTheme);
             let savedFont = safeGet("appFont", "Inter") || "Inter";
             setAppFont(savedFont);
+            let savedFontSize = safeGet("appFontSize", "medium") || "medium";
+            setAppFontSize(savedFontSize);
             updateSettingsUI();
             renderDashboard();
             renderCurrentTask();
