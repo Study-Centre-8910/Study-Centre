@@ -6,6 +6,7 @@
     <title>Study Centre</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Carlito:wght@400;700&family=Merriweather:wght@400;700&family=Righteous&family=Pacifico&family=JetBrains+Mono:wght@400;600;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
     <!-- Firebase SDKs for Cloud Sync (Firestore + Storage) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
@@ -1599,7 +1600,7 @@
                 <h3 id="previewFileTitle" style="font-size:1.1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Preview</h3>
                 <button id="previewDownloadBtn" class="btn-sm btn-primary">Download</button>
             </div>
-            <div id="previewFileBody" style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; min-height: 360px; max-height: 65vh; overflow: auto; display:flex; align-items:center; justify-content:center;"></div>
+            <div id="previewFileBody" style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; min-height: 360px; max-height: 68vh; overflow: auto; padding: 12px; display:flex; flex-direction:column; align-items:center; gap:12px;"></div>
         </div>
     </div>
 
@@ -3660,42 +3661,109 @@
             showToast("Deleted.");
         }
 
+        async function renderPdfPagesInPreview(pdfSource, bodyEl, fallbackUrl) {
+            try {
+                if (!window.pdfjsLib) throw new Error("PDF.js not loaded");
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+                bodyEl.innerHTML = `<div style="padding:36px; color:var(--text-muted); font-weight:600;">Loading PDF pages...</div>`;
+
+                const loadingTask = window.pdfjsLib.getDocument(pdfSource);
+                const pdf = await loadingTask.promise;
+
+                bodyEl.innerHTML = `<div style="width:100%; text-align:center; font-size:0.8rem; color:var(--text-muted); padding-bottom:4px;">Total Pages: ${pdf.numPages}</div>`;
+                const containerW = Math.min(740, Math.max(280, (bodyEl.clientWidth || 600) - 32));
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const baseVp = page.getViewport({ scale: 1 });
+                    const scale = containerW / baseVp.width;
+                    const viewport = page.getViewport({ scale: scale });
+
+                    const pageWrap = document.createElement("div");
+                    pageWrap.style.cssText = "width:100%; display:flex; flex-direction:column; align-items:center; gap:4px;";
+
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.floor(viewport.width * dpr);
+                    canvas.height = Math.floor(viewport.height * dpr);
+                    canvas.style.cssText = `width:${Math.floor(viewport.width)}px; max-width:100%; height:auto; background:#ffffff; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.3);`;
+
+                    const ctx = canvas.getContext("2d");
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                    const pgTag = document.createElement("span");
+                    pgTag.style.cssText = "font-size:0.72rem; color:var(--text-muted);";
+                    pgTag.textContent = `Page ${pageNum} of ${pdf.numPages}`;
+
+                    pageWrap.appendChild(canvas);
+                    pageWrap.appendChild(pgTag);
+                    bodyEl.appendChild(pageWrap);
+                }
+            } catch (err) {
+                console.warn("PDF.js render fallback:", err);
+                bodyEl.innerHTML = `<iframe src="${fallbackUrl}" style="width:100%; height:62vh; border:none; border-radius:6px;"></iframe>`;
+            }
+        }
+
         async function openOrPreviewFile(section, id) {
             const nodes = await dbGetAllNodes(section);
             const node = nodes.find(n => n.id === id);
             if (!node) return;
-
-            let url = node.downloadUrl || null;
-            let blob = null;
-            if (!url && node.hasFirestoreChunks) {
-                showToast("Loading file from Cloud...");
-                blob = await getCloudChunkedBlob(node);
-            }
-            if (!url && !blob) {
-                blob = await dbGetBlob(id);
-            }
-            if (!url && !blob) { showToast("File data not found."); return; }
-            if (!url && blob) url = URL.createObjectURL(blob);
 
             const titleEl = document.getElementById("previewFileTitle");
             const bodyEl = document.getElementById("previewFileBody");
             const dlBtn = document.getElementById("previewDownloadBtn");
 
             titleEl.textContent = node.name;
+            bodyEl.innerHTML = `<div style="padding:36px; color:var(--text-muted); font-weight:600;">Loading file...</div>`;
+            document.getElementById("filePreviewModal").style.display = "flex";
+
+            let url = node.downloadUrl || null;
+            let blob = null;
+            if (!url && node.hasFirestoreChunks) {
+                blob = await getCloudChunkedBlob(node);
+            }
+            if (!url && !blob) {
+                blob = await dbGetBlob(id);
+            }
+            if (!url && !blob) {
+                bodyEl.innerHTML = `<div style="padding:32px; color:var(--progress-alert);">File data not found.</div>`;
+                return;
+            }
+            if (!url && blob) url = URL.createObjectURL(blob);
+
             dlBtn.onclick = () => triggerDownload(url, node.name);
 
             const mime = (node.mimeType || "").toLowerCase();
-            if (mime.includes("pdf")) {
-                bodyEl.innerHTML = `<iframe src="${url}" style="width:100%; height:62vh; border:none; border-radius:6px;"></iframe>`;
-            } else if (mime.startsWith("image/")) {
-                bodyEl.innerHTML = `<img src="${url}" alt="${node.name}" style="max-width:100%; max-height:62vh; object-fit:contain;">`;
+            const isPdf = mime.includes("pdf") || (node.name || "").toLowerCase().endsWith(".pdf");
+
+            if (isPdf) {
+                if (blob) {
+                    const buf = await blob.arrayBuffer();
+                    await renderPdfPagesInPreview({ data: new Uint8Array(buf) }, bodyEl, url);
+                } else {
+                    try {
+                        const resp = await fetch(url);
+                        if (resp.ok) {
+                            const buf = await resp.arrayBuffer();
+                            await renderPdfPagesInPreview({ data: new Uint8Array(buf) }, bodyEl, url);
+                        } else {
+                            await renderPdfPagesInPreview(url, bodyEl, url);
+                        }
+                    } catch (e) {
+                        await renderPdfPagesInPreview(url, bodyEl, url);
+                    }
+                }
+            } else if (mime.startsWith("image/") || /\.(png|jpe?g|gif|webp)$/i.test(node.name || "")) {
+                bodyEl.innerHTML = `<img src="${url}" alt="${escapeHtml(node.name)}" style="max-width:100%; max-height:62vh; object-fit:contain; border-radius:6px;">`;
             } else if (mime.startsWith("text/") && blob) {
                 const txt = await blob.text();
                 bodyEl.innerHTML = `<pre style="padding:16px; width:100%; white-space:pre-wrap; font-family:monospace; font-size:0.85rem; color:var(--text-main);">${txt.replace(/</g, "&lt;")}</pre>`;
             } else {
                 bodyEl.innerHTML = `
                     <div style="padding:32px; text-align:center;">
-                        <p style="font-size:1rem; margin-bottom:12px;">📄 <strong>${node.name}</strong></p>
+                        <p style="font-size:1rem; margin-bottom:12px;">📄 <strong>${escapeHtml(node.name)}</strong></p>
                         <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">Click below to open or download this file.</p>
                         <div style="display:flex; gap:10px; justify-content:center;">
                             <a href="${url}" target="_blank" rel="noopener noreferrer"><button class="btn-sm">Open in New Tab</button></a>
@@ -3704,10 +3772,9 @@
                     </div>
                 `;
             }
-            document.getElementById("filePreviewModal").style.display = "flex";
         }
 
-        function closeFilePreviewModal() {
+                function closeFilePreviewModal() {
             document.getElementById("filePreviewModal").style.display = "none";
             document.getElementById("previewFileBody").innerHTML = "";
         }
