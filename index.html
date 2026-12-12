@@ -742,6 +742,43 @@
             font-size: 0.8rem;
         }
 
+        .resource-search-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0 6px 0;
+        }
+        .resource-search-bar input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-size: 0.85rem;
+        }
+        .resource-search-bar input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+        .solved-toggle-btn {
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .solved-toggle-btn.solved {
+            border-color: rgba(16, 185, 129, 0.5);
+            background: rgba(16, 185, 129, 0.14);
+            color: var(--progress-green);
+        }
+        .resource-modal-wide .modal-content {
+            max-width: 720px;
+        }
         .resource-row {
             display: flex;
             justify-content: space-between;
@@ -1033,7 +1070,7 @@
                 </li>
             </ul>
             <div style="margin-top: auto; padding-top: 18px; font-size: 0.78rem; color: var(--text-muted); letter-spacing: 0.02em; text-align: left;">
-                Version 1.2
+                Version 1.2.1
             </div>
         </div>
 
@@ -1512,9 +1549,9 @@
             </div>
             <div id="customTimeContainer" style="margin-bottom: 12px; display: flex; justify-content: center; align-items: center; gap: 8px;">
                 <label for="customMinutes" style="font-size: 0.85rem; color: var(--text-muted);">Set Minutes:</label>
-                <input type="number" id="customMinutes" value="25" min="1" max="180" onchange="updateCustomTime()" class="form-control" style="width: 70px; text-align: center;">
+                <input type="number" id="customMinutes" value="30" min="1" max="180" onchange="updateCustomTime()" class="form-control" style="width: 70px; text-align: center;">
             </div>
-            <div class="clock-display" id="clockDisplay">25:00</div>
+            <div class="clock-display" id="clockDisplay">30:00</div>
             <div class="clock-controls">
                 <button onclick="startTimer()">Start</button>
                 <button onclick="pauseTimer()">Pause</button>
@@ -1566,7 +1603,7 @@
     </div>
 
     <!-- Sample Papers Modal -->
-    <div class="modal" id="samplePapersModal">
+    <div class="modal resource-modal-wide" id="samplePapersModal">
         <div class="modal-content">
             <button class="close-modal" onclick="closeSamplePapersModal()">&times;</button>
             <h2>Sample Papers</h2>
@@ -1622,6 +1659,9 @@
                         <option value="ARTS_ALL">Arts / Humanities (All)</option>
                     </select>
                 </div>
+                <div class="resource-search-bar">
+                    <input type="text" id="papersSearchInput" placeholder="🔍 Search sample papers by name or chapter..." oninput="renderResourceExplorer('papers')">
+                </div>
                 <div class="explorer-toolbar">
                     <div class="breadcrumbs" id="papersBreadcrumbs"></div>
                     <div class="admin-explorer-actions" id="adminPaperActions" style="display:none;">
@@ -1637,7 +1677,7 @@
     </div>
 
     <!-- Previous Year Papers Modal -->
-    <div class="modal" id="previousYearPapersModal">
+    <div class="modal resource-modal-wide" id="previousYearPapersModal">
         <div class="modal-content">
             <button class="close-modal" onclick="closePreviousYearPapersModal()">&times;</button>
             <h2>Previous Year Papers</h2>
@@ -1694,6 +1734,9 @@
                         <option value="ARTS_ALL">Arts / Humanities (All)</option>
                     </select>
                 </div>
+                <div class="resource-search-bar">
+                    <input type="text" id="pyqsSearchInput" placeholder="🔍 Search PYQs by year, subject, or file name..." oninput="renderResourceExplorer('pyqs')">
+                </div>
                 <div class="explorer-toolbar">
                     <div class="breadcrumbs" id="pyqsBreadcrumbs"></div>
                     <div class="admin-explorer-actions" id="adminPyqActions" style="display:none;">
@@ -1709,7 +1752,7 @@
     </div>
 
     <!-- Chapter-wise Test Series Modal -->
-    <div class="modal" id="testSeriesModal">
+    <div class="modal resource-modal-wide" id="testSeriesModal">
         <div class="modal-content">
             <button class="close-modal" onclick="closeTestSeriesModal()">&times;</button>
             <h2>Chapter-wise Test Series</h2>
@@ -1743,6 +1786,9 @@
                     <option value="COMM_NO_MATH">Commerce without Maths</option>
                     <option value="ARTS_ALL">Arts / Humanities (All)</option>
                 </select>
+            </div>
+            <div class="resource-search-bar">
+                <input type="text" id="testsSearchInput" placeholder="🔍 Search chapter-wise tests by chapter or subject..." oninput="renderResourceExplorer('tests')">
             </div>
             <div class="explorer-toolbar">
                 <div class="breadcrumbs" id="testsBreadcrumbs"></div>
@@ -4274,6 +4320,15 @@
             setTimeout(() => URL.revokeObjectURL(url), 5000);
         }
 
+        function toggleResourceSolved(section, id) {
+            let solvedMap = {};
+            try { solvedMap = JSON.parse(safeGet("sc_solved_resources", "{}") || "{}"); } catch (e) {}
+            if (solvedMap[id]) delete solvedMap[id];
+            else solvedMap[id] = Date.now();
+            safeSet("sc_solved_resources", JSON.stringify(solvedMap));
+            renderResourceExplorer(section);
+        }
+
         async function renderResourceExplorer(section) {
             const { breadcrumbsId, listId } = getExplorerUI(section);
             const bcEl = document.getElementById(breadcrumbsId);
@@ -4305,15 +4360,25 @@
             });
             bcEl.innerHTML = bcHtml;
 
+            const searchEl = document.getElementById(section + "SearchInput");
+            const searchQuery = (searchEl ? searchEl.value : "").trim().toLowerCase();
+
             const visibleNodes = isAdmin ? allNodes : allNodes.filter(isNodeVisibleToStudent);
-            const children = visibleNodes.filter(n => (n.parentId || null) === currId);
+            const children = searchQuery
+                ? visibleNodes.filter(n => (n.name || "").toLowerCase().includes(searchQuery))
+                : visibleNodes.filter(n => (n.parentId || null) === currId);
             const folders = children.filter(n => n.type === "folder").sort((a, b) => a.name.localeCompare(b.name));
             const files = children.filter(n => n.type === "file").sort((a, b) => a.name.localeCompare(b.name));
 
             if (folders.length === 0 && files.length === 0) {
-                listEl.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem; padding:16px 4px;">${isAdmin ? 'This folder is empty. Use "+ New Folder" or "+ Upload Files" above.' : 'No materials available in this folder yet.'}</p>`;
+                listEl.innerHTML = `<div style="text-align:center; padding:22px 12px; color:var(--text-muted); font-size:0.86rem; border:1px dashed var(--border-color); border-radius:8px;">
+                    ${searchQuery ? `No results matching "<strong>${escapeHtml(searchQuery)}</strong>". Clear search to browse folders.` : (isAdmin ? 'This folder is empty. Use "+ New Folder" or "+ Upload Files" above.' : 'No materials available in this folder yet.')}
+                </div>`;
                 return;
             }
+
+            let solvedMap = {};
+            try { solvedMap = JSON.parse(safeGet("sc_solved_resources", "{}") || "{}"); } catch (e) {}
 
             let html = "";
             folders.forEach(fld => {
@@ -4321,14 +4386,14 @@
                 html += `
                     <div class="resource-row">
                         <div class="resource-left" style="cursor:pointer;" onclick="navigateToFolder('${section}', '${fld.id}')">
-                            <span style="font-size:1.2rem;">📁</span>
+                            <span style="font-size:1.3rem;">📁</span>
                             <div style="min-width:0;">
-                                <div class="resource-name" style="color:var(--accent-blue);">${fld.name}</div>
+                                <div class="resource-name" style="color:var(--accent-blue);">${escapeHtml(fld.name)}</div>
                                 <div class="resource-meta">${itemCount} item${itemCount === 1 ? '' : 's'}${isAdmin ? ' • <span style="color:var(--accent-blue);">' + getTargetBadgeText(fld) + '</span>' : ''}</div>
                             </div>
                         </div>
                         <div class="resource-right">
-                            <button class="btn-sm" onclick="navigateToFolder('${section}', '${fld.id}')">Open</button>
+                            <button class="btn-sm" onclick="navigateToFolder('${section}', '${fld.id}')">Open &rsaquo;</button>
                             ${isAdmin ? `
                                 <button class="icon-btn edit-icon" onclick="renameResourceNode('${section}', '${fld.id}')" title="Rename Folder">✎</button>
                                 <button class="icon-btn delete-icon" onclick="deleteResourceNode('${section}', '${fld.id}')" title="Delete Folder">🗑</button>
@@ -4339,19 +4404,24 @@
             });
 
             files.forEach(fil => {
-                const sizeKB = fil.size ? (fil.size / 1024).toFixed(1) + " KB" : "";
+                const sizeKB = fil.size ? (fil.size >= 1048576 ? (fil.size / 1048576).toFixed(1) + " MB" : (fil.size / 1024).toFixed(1) + " KB") : "";
+                const isPdf = (fil.mimeType || "").includes("pdf") || (fil.name || "").toLowerCase().endsWith(".pdf");
+                const isImg = (fil.mimeType || "").startsWith("image/");
+                const icon = isPdf ? "📕" : (isImg ? "🖼️" : "📄");
+                const isSolved = !!solvedMap[fil.id];
                 html += `
-                    <div class="resource-row">
+                    <div class="resource-row" style="${isSolved ? 'border-color: rgba(16, 185, 129, 0.4);' : ''}">
                         <div class="resource-left">
-                            <span style="font-size:1.15rem;">📄</span>
+                            <span style="font-size:1.25rem;">${icon}</span>
                             <div style="min-width:0;">
-                                <div class="resource-name">${fil.name}</div>
-                                <div class="resource-meta">${sizeKB}${isAdmin ? ' • <span style="color:var(--accent-blue);">' + getTargetBadgeText(fil) + '</span>' : ''}</div>
+                                <div class="resource-name">${escapeHtml(fil.name)}</div>
+                                <div class="resource-meta">${sizeKB}${isSolved ? ' • <span style="color:var(--progress-green); font-weight:600;">✓ Solved</span>' : ''}${isAdmin ? ' • <span style="color:var(--accent-blue);">' + getTargetBadgeText(fil) + '</span>' : ''}</div>
                             </div>
                         </div>
                         <div class="resource-right">
-                            <button class="btn-sm" onclick="openOrPreviewFile('${section}', '${fil.id}')">View</button>
-                            <button class="btn-sm btn-primary" onclick="downloadResourceFile('${section}', '${fil.id}')">Download</button>
+                            <button class="solved-toggle-btn ${isSolved ? 'solved' : ''}" onclick="toggleResourceSolved('${section}', '${fil.id}')" title="Mark as Solved">${isSolved ? '✓ Solved' : '○ Mark Solved'}</button>
+                            <button class="btn-sm" onclick="openOrPreviewFile('${section}', '${fil.id}')">👁 View</button>
+                            <button class="btn-sm btn-primary" onclick="downloadResourceFile('${section}', '${fil.id}')">⬇ Download</button>
                             ${isAdmin ? `
                                 <button class="icon-btn edit-icon" onclick="renameResourceNode('${section}', '${fil.id}')" title="Rename File">✎</button>
                                 <button class="icon-btn delete-icon" onclick="deleteResourceNode('${section}', '${fil.id}')" title="Delete File">🗑</button>
@@ -4367,7 +4437,7 @@
         // Clock / Pomodoro / Stopwatch
         let clockMode = 'pomodoro';
         let timerInterval = null;
-        let timeLeft = 25 * 60;
+        let timeLeft = 30 * 60;
         let stopwatchTime = 0;
 
         function updateClockDisplay() {
@@ -4398,7 +4468,7 @@
         function updateCustomTime() {
             if (clockMode === 'pomodoro') {
                 let mins = parseInt(document.getElementById("customMinutes").value);
-                if (isNaN(mins) || mins < 1) mins = 25;
+                if (isNaN(mins) || mins < 1) mins = 30;
                 timeLeft = mins * 60;
                 updateClockDisplay();
             }
@@ -4424,7 +4494,7 @@
             pauseTimer();
             if (clockMode === 'pomodoro') {
                 let mins = parseInt(document.getElementById("customMinutes").value);
-                if (isNaN(mins) || mins < 1) mins = 25;
+                if (isNaN(mins) || mins < 1) mins = 30;
                 timeLeft = mins * 60;
             } else {
                 stopwatchTime = 0;
@@ -5026,19 +5096,22 @@
                 const exLabel = isHi ? "💡 रियल-लाइफ़ उदाहरण (Example):" : "💡 Real-Life Example:";
                 const dispTip = isHi ? (item.tipHi || item.tip || "") : (item.tip || "");
                 const tipLabel = isHi ? "📝 याद रखने की ट्रिक:" : "📝 Quick Memory Tip:";
+                const dispMistake = isHi ? (item.mistakeHi || item.mistake || "") : (item.mistake || "");
+                const mistakeLabel = isHi ? "⚠️ एग्जाम में ये गलती न करें:" : "⚠️ Common Mistake to Avoid:";
                 const btnLabel = item.translating ? "Translating..." : (isHi ? "🌐 Switch to English" : "🌐 हिंदी में समझें");
                 return `
                     <div class="query-bot-card">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                            <div class="query-topic-tag" style="margin-bottom:0;">📘 ${item.topic}</div>
+                            <div class="query-topic-tag" style="margin-bottom:0;">📘 ${escapeHtml(item.topic)}</div>
                             <button class="btn-sm" style="padding:3px 9px; font-size:0.74rem; border-color:var(--accent-blue); color:var(--accent-blue);" onclick="toggleQueryHindi(${idx})" ${item.translating ? 'disabled' : ''}>${btnLabel}</button>
                         </div>
-                        ${dispCore ? `<div class="query-core-box"><span style="color:var(--accent-blue);">${coreLabel}</span> ${dispCore}</div>` : ''}
-                        <div style="margin-top:6px;"><strong style="font-size:0.82rem; color:var(--text-muted); display:block; margin-bottom:2px;">${ansLabel}</strong>${dispAnswer}</div>
-                        <div class="query-example-box">
-                            <strong style="color:var(--progress-green); display:block; margin-bottom:2px;">${exLabel}</strong>${dispExample}
+                        ${dispCore ? `<div class="query-core-box"><span style="color:var(--accent-blue);">${coreLabel}</span> ${escapeHtml(dispCore)}</div>` : ''}
+                        <div style="margin-top:6px; white-space:pre-line;"><strong style="font-size:0.82rem; color:var(--text-muted); display:block; margin-bottom:2px;">${ansLabel}</strong>${escapeHtml(dispAnswer)}</div>
+                        <div class="query-example-box" style="white-space:pre-line;">
+                            <strong style="color:var(--progress-green); display:block; margin-bottom:2px;">${exLabel}</strong>${escapeHtml(dispExample)}
                         </div>
-                        ${dispTip ? `<div style="margin-top:8px; font-size:0.78rem; color:var(--text-muted);"><strong>${tipLabel}</strong> ${dispTip}</div>` : ''}
+                        ${dispMistake ? `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(245,158,11,0.1); border-left:3px solid #f59e0b; font-size:0.8rem;"><strong>${mistakeLabel}</strong> ${escapeHtml(dispMistake)}</div>` : ''}
+                        ${dispTip ? `<div style="margin-top:8px; font-size:0.78rem; color:var(--text-muted);"><strong>${tipLabel}</strong> ${escapeHtml(dispTip)}</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -5142,6 +5215,7 @@
                 if (!item.answerHi) item.answerHi = await translateTextToHindi(item.answer);
                 if (!item.exampleHi) item.exampleHi = await translateTextToHindi(item.example);
                 if (item.tip && !item.tipHi) item.tipHi = await translateTextToHindi(item.tip);
+                if (item.mistake && !item.mistakeHi) item.mistakeHi = await translateTextToHindi(item.mistake);
                 item.translating = false;
             }
             item.lang = "hi";
@@ -5171,23 +5245,27 @@
                 try {
                     const curr = getCurriculum();
                     const syllabusSummary = Object.keys(curr).map(sub => `${sub}: ${(curr[sub].chapters || []).join(", ")}`).join(" | ");
-                    const promptText = `You are a super friendly, patient school tutor explaining to a complete beginner in ${getStreamDisplayLabel(userClass, userStream)}.
+                    const promptText = `You are India's best, warmest, clearest school & entrance-exam tutor teaching a ${getStreamDisplayLabel(userClass, userStream)} student.
 Student's Syllabus: ${syllabusSummary}
 Student's Question: "${q}"
 Instructions:
-1. Identify the exact Subject and Chapter from the student's syllabus.
-2. Write a 1-line "coreIdea" (key rule/formula/summary a student can remember in 3 seconds).
-3. Explain the concept in crystal-clear, super simple words (zero jargon, as if explaining to a complete beginner) in 2-4 short sentences.
-4. Give ONE vivid, relatable REAL-LIFE example from everyday life (home, school, cricket, phone, kitchen, market — NEVER say "solve NCERT questions" as an example!).
-5. Give a short 1-sentence memory/exam tip separately.
-6. Provide both simple English AND natural, easy everyday Hindi versions for every field.
-7. Reply ONLY in valid JSON with these exact keys:
-{"topic":"Subject • Chapter","coreIdea":"...","answer":"...","example":"...","tip":"...","coreIdeaHi":"...","answerHi":"...","exampleHi":"...","tipHi":"..."}`;
+1. Identify the exact Subject and Chapter from the syllabus.
+2. "coreIdea": 1 crisp line summarizing the core rule/formula/law (memorizable in 3 seconds).
+3. "answer": Step-by-step crystal-clear explanation in 4-6 short, easy sentences. Start with the intuition ("Why does this happen?"), then state the exact rule/formula/mechanism clearly. Zero confusing jargon.
+4. "example": Give TWO distinct, vivid, super relatable REAL-LIFE examples numbered "1) ...\n2) ..." from daily Indian student life (cricket, bike brakes, ceiling fan, pressure cooker, mobile charger, water bottle, shopkeeper billing, etc. — NEVER generic textbook lines).
+5. "mistake": 1 crisp sentence on the #1 common mistake students make in exams on this topic.
+6. "tip": 1 short, catchy memory/exam-hall trick.
+7. Provide BOTH simple English AND natural, friendly everyday Hindi versions for every field.
+8. Reply ONLY in valid JSON with these exact keys:
+{"topic":"Subject • Chapter","coreIdea":"...","answer":"...","example":"...","mistake":"...","tip":"...","coreIdeaHi":"...","answerHi":"...","exampleHi":"...","mistakeHi":"...","tipHi":"..."}`;
 
                     const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: promptText }] }],
+                            generationConfig: { responseMimeType: "application/json", temperature: 0.45 }
+                        })
                     });
                     if (resp.ok) {
                         const data = await resp.json();
@@ -5201,10 +5279,12 @@ Instructions:
                                 coreIdea: parsed.coreIdea || "",
                                 answer: parsed.answer || raw,
                                 example: parsed.example || getRealLifeExampleForTopic(q, syllabusMatch?.chapter),
+                                mistake: parsed.mistake || "",
                                 tip: parsed.tip || "",
                                 coreIdeaHi: parsed.coreIdeaHi || null,
                                 answerHi: parsed.answerHi || null,
                                 exampleHi: parsed.exampleHi || null,
+                                mistakeHi: parsed.mistakeHi || null,
                                 tipHi: parsed.tipHi || null,
                                 lang: "en"
                             });
@@ -5930,8 +6010,15 @@ Instructions:
                 return `${compName} level: authentic competitive exam PYQs and high-order application problems.`;
             }
             if (boardName.includes("CBSE")) return "CBSE Latest Board Pattern: prioritize CBSE Previous Year Questions (PYQs), competency-based MCQs, assertion-reason, and standard NCERT exercise numericals/derivations.";
-            if (boardName.includes("ICSE") || boardName.includes("ISC")) return "CISCE (ICSE/ISC) Board Pattern: prioritize CISCE PYQs with precise analytical definitions, structured derivations, and application numericals.";
-            return `${boardName} State Board Pattern: prioritize ${boardName} Previous Year Board Questions (PYQs), direct textbook definitions, SI units, standard 1-mark objective questions, and classic 3–5 mark board numericals/derivations.`;
+            return `${boardName} State Board Pattern: prioritize ${boardName} Previous Year Board Questions (PYQs), textbook definitions, SI units, standard 1-mark objective questions, and classic 3–5 mark board numericals/derivations.`;
+        }
+
+        function getDifficultyCalibrationGuide(difficulty, examMode) {
+            const d = (difficulty || "MODERATE").toUpperCase();
+            if (d === "EASY") return "EASY LEVEL: Direct NCERT fundamentals, 1-step formula substitution, basic definitions, SI units, and clear recall questions. No multi-concept traps.";
+            if (d === "MODERATE") return "MODERATE LEVEL: Standard Board/Exam PYQ difficulty — 2-step numericals, conceptual 'why/how' reasoning, Assertion-Reason style, and NCERT Exemplar core problems.";
+            if (d === "HARD") return "HARD LEVEL: High-Yield HOTS (Higher Order Thinking Skills) — multi-step calculations, subtle NCERT exceptions, close numerical distractors (e.g. sign/unit/factor-of-2 traps), and 3–5 mark analytical problems.";
+            return `EXTREME LEVEL: Toughest ${examMode === "COMPETITION" ? "JEE Advanced / Top-Rank NEET" : "Board Distinction / Olympiad"} level — multi-concept synthesis, non-obvious edge cases, tricky graph/mechanism/derivation traps. NEVER ask simple recall questions.`;
         }
 
         async function fetchGeminiQuestionsBatch(batchSize, scope, subject, chapter, wantedTypes, examMode, compName, difficulty, excludeList = []) {
@@ -5944,28 +6031,32 @@ Instructions:
                     : (scope === "SUBJECT" ? `Full Subject: ${subject} (Chapters: ${(curr[subject]?.chapters || []).join(", ")})` : `All Subjects for ${getStreamDisplayLabel(userClass, userStream)}`);
                 const patternDesc = examMode === "COMPETITION" ? `Competition Exam: ${compName}` : `Board Exam: ${userBoard}`;
                 const calibration = getExamCalibrationGuide(examMode, compName, userBoard);
+                const diffGuide = getDifficultyCalibrationGuide(difficulty, examMode);
                 const typeDesc = wantedTypes.join(", ");
-                const promptText = `Generate ${batchSize} authentic ${difficulty}-difficulty questions for a ${userClass} student.
+                const promptText = `You are an expert Indian ${examMode === "COMPETITION" ? compName : userBoard} question-paper setter. Generate ${batchSize} high-yield, exam-worthy questions for a ${userClass} student.
 Scope: ${scopeDesc}
 Pattern: ${patternDesc}
 Exam Calibration: ${calibration}
+Difficulty Calibration: ${diffGuide}
 Allowed Question Types ONLY: ${typeDesc}
-${excludeList.length > 0 ? "CRITICAL: Do NOT repeat or rephrase ANY of these already asked questions: " + excludeList.slice(-20).join(" | ") + "\n" : ""}CRITICAL:
-1. Prioritize REAL Previous Year Questions (PYQs) from ${examMode === "COMPETITION" ? compName : userBoard} (mention "[PYQ]" or year like "[PYQ 2023]" at the end of the question when it is a PYQ).
-2. Match the EXACT difficulty and style of ${examMode === "COMPETITION" ? compName : userBoard} — NEVER give generic/trivial questions.
-3. Every question in the array MUST be completely unique and cover a different concept/problem!
-Rules:
-- For MCQ: type="MCQ", marks=${examMode === "COMPETITION" ? 4 : 1}, provide "options" array of 4 realistic options and exact "ans" matching one option.
-- For TF: type="TF", marks=1, "ans" must be "True" or "False".
-- For FIB: type="FIB", marks=1, include "____" in "q", and short exact "ans".
-- For SUBJ: type="SUBJ", marks=${difficulty === "EXTREME" ? 5 : 3}, include detailed "model" answer.
-Reply ONLY with a JSON array of objects:
-[{"subject":"...","chapter":"...","type":"MCQ|TF|FIB|SUBJ","marks":1,"q":"...","options":["..."],"ans":"...","model":"..."}]`;
+${excludeList.length > 0 ? "CRITICAL: Do NOT repeat or rephrase ANY of these already asked questions: " + excludeList.slice(-20).join(" | ") + "\n" : ""}STRICT QUALITY RULES:
+1. Ask ONLY important, high-weightage, exam-relevant concepts (laws, mechanisms, standard numericals, derivations, NCERT exceptions). NEVER ask vague or trivial filler questions!
+2. Prioritize authentic PYQs (append "[PYQ]" or "[PYQ 2023]" at the end when applicable).
+3. For MCQ: type="MCQ", marks=${examMode === "COMPETITION" ? 4 : 1}, provide 4 plausible, realistic options (common student mistakes like wrong sign/unit/factor — NEVER use "None of the above" or "All of the above" as lazy filler), and exact "ans" matching one option verbatim.
+4. For TF: type="TF", marks=1, "ans" must be "True" or "False". Make statements non-obvious at HARD/EXTREME levels.
+5. For FIB: type="FIB", marks=1, include "____" in "q", and exact short "ans".
+6. For SUBJ: type="SUBJ", marks=${difficulty === "EXTREME" ? 5 : 3}, include a crisp, point-wise marking-scheme "model" answer.
+7. ALWAYS include "exp": a clear 1-2 sentence step-by-step explanation/formula showing WHY the answer is correct.
+Reply ONLY with a valid JSON array:
+[{"subject":"...","chapter":"...","type":"MCQ|TF|FIB|SUBJ","marks":1,"q":"...","options":["..."],"ans":"...","model":"...","exp":"..."}]`;
 
                 const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptText }] }],
+                        generationConfig: { responseMimeType: "application/json", temperature: 0.65 }
+                    })
                 });
                 if (!resp.ok) return [];
                 const data = await resp.json();
@@ -6367,6 +6458,7 @@ Reply JSON only: {"score": number_between_0_and_${q.marks}, "feedback": "short 1
                     </div>
                     <div style="color:var(--text-muted);">Your Answer: <span style="color:var(--text-main);">${escapeHtml(r.userAns)}</span></div>
                     <div style="color:var(--progress-green);">Correct / Model: ${escapeHtml(r.correctAns)}</div>
+                    ${r.question.exp ? `<div style="margin-top:4px; font-size:0.8rem; color:var(--accent-blue);">💡 Explanation: ${escapeHtml(r.question.exp)}</div>` : ''}
                 </div>
             `).join('');
         }
