@@ -5739,10 +5739,17 @@ Instructions:
                 return { subject, chapter: chapSafe, type: "SUBJ", marks: 3, q: `Calculate Goodwill at 2 years' purchase of Super Profit if Average Profit = ₹${avg} and Normal Profit = ₹${norm}.`, model: `Super Profit = ${avg} - ${norm} = ₹${superP}. Goodwill = ₹${superP} × 2 = ₹${superP * 2}.` };
             }
 
-            // Fallback: pick from TY_QUESTION_BANK for same subject if available
-            const sameSub = TY_QUESTION_BANK.filter(item => item.subject.toLowerCase() === subLower && allowedTypes.includes(item.type));
-            if (sameSub.length > 0) {
-                return sameSub[Math.floor(Math.random() * sameSub.length)];
+            // Fallback: pick from TY_QUESTION_BANK for same subject AND same chapter (never leak another chapter!)
+            const sameChapAndSub = TY_QUESTION_BANK.filter(item => {
+                if (item.subject.toLowerCase() !== subLower || !allowedTypes.includes(item.type)) return false;
+                if (tyState && tyState.scope === "CHAPTER" && chapSafe) {
+                    const ic = (item.chapter || "").toLowerCase();
+                    return ic.includes(chapLower) || chapLower.includes(ic);
+                }
+                return true;
+            });
+            if (sameChapAndSub.length > 0) {
+                return sameChapAndSub[Math.floor(Math.random() * sameChapAndSub.length)];
             }
             const ex = getRealLifeExampleForTopic(chapSafe, chapSafe);
             if (pickType === "SUBJ") {
@@ -6027,7 +6034,7 @@ Instructions:
             try {
                 const curr = getCurriculum();
                 const scopeDesc = scope === "CHAPTER"
-                    ? `Subject: ${subject}, Chapter: ${chapter}`
+                    ? `STRICT CHAPTER LOCK — Subject: ${subject}, Chapter: "${chapter}" ONLY (DO NOT ask from any other chapter!)`
                     : (scope === "SUBJECT" ? `Full Subject: ${subject} (Chapters: ${(curr[subject]?.chapters || []).join(", ")})` : `All Subjects for ${getStreamDisplayLabel(userClass, userStream)}`);
                 const patternDesc = examMode === "COMPETITION" ? `Competition Exam: ${compName}` : `Board Exam: ${userBoard}`;
                 const calibration = getExamCalibrationGuide(examMode, compName, userBoard);
@@ -6064,7 +6071,18 @@ Reply ONLY with a valid JSON array:
                 const arrMatch = raw.match(/\[[\s\S]*\]/);
                 if (!arrMatch) return [];
                 const parsed = JSON.parse(arrMatch[0]);
-                return Array.isArray(parsed) ? parsed.map(sanitizeQuestionObj).filter(q => q && wantedTypes.includes(q.type)) : [];
+                if (!Array.isArray(parsed)) return [];
+                const chLow = (chapter || "").toLowerCase().trim();
+                return parsed.map(sanitizeQuestionObj).filter(q => {
+                    if (!q || !wantedTypes.includes(q.type)) return false;
+                    if (scope === "CHAPTER" && chLow) {
+                        const qc = (q.chapter || "").toLowerCase().trim();
+                        if (qc && !qc.includes(chLow) && !chLow.includes(qc)) return false;
+                        q.subject = subject;
+                        q.chapter = chapter;
+                    }
+                    return true;
+                });
             } catch (e) {
                 return [];
             }
@@ -6087,25 +6105,26 @@ Reply ONLY with a valid JSON array:
             return null;
         }
 
-        async function extractQuestionsFromUploadedPapers(scope, subject, wantedTypes, examMode, compName) {
+        async function extractQuestionsFromUploadedPapers(scope, subject, chapter, wantedTypes, examMode, compName) {
             const key = getActiveGeminiKey();
             const [paperNodes, pyqNodes] = await Promise.all([dbGetAllNodes("papers"), dbGetAllNodes("pyqs")]);
             const combined = [...pyqNodes, ...paperNodes].filter(n => n.type === "file" && isNodeVisibleToStudent(n));
 
-            // Filter by exam mode & subject if applicable
+            const compKeywords = ["neet", "jee", "cuet", "nda", "clat", "ca foundation"];
+            // Filter strictly by exam mode & subject
             const relevant = combined.filter(n => {
+                const nNameLow = (n.name || "").toLowerCase();
                 if (examMode === "COMPETITION") {
                     if (n.pyqMode === "BOARD" || n.spMode === "BOARD") return false;
                     if (n.pyqComp && n.pyqComp !== compName) return false;
                     if (n.spComp && n.spComp !== compName) return false;
                 } else {
                     if (n.pyqMode === "COMPETITION" || n.spMode === "COMPETITION") return false;
+                    if (compKeywords.some(kw => nNameLow.includes(kw))) return false;
                 }
                 if (scope !== "ALL" && subject) {
-                    const subTag = (n.pyqSubject || n.spSubject || n.name || "").toLowerCase();
-                    if (subTag && (n.pyqSubject || n.spSubject)) {
-                        return subTag === subject.toLowerCase();
-                    }
+                    const subTag = (n.pyqSubject || n.spSubject || "").toLowerCase();
+                    if (subTag) return subTag === subject.toLowerCase();
                 }
                 return true;
             });
@@ -6178,7 +6197,21 @@ Reply ONLY with a JSON array of up to 15 questions:
                 } catch (e) {}
             }
 
-            return extractedAll.filter(q => wantedTypes.includes(q.type));
+            const chLow = (chapter || "").toLowerCase().trim();
+            const subLow = (subject || "").toLowerCase().trim();
+            return extractedAll.filter(q => {
+                if (!q || !wantedTypes.includes(q.type)) return false;
+                if (scope !== "ALL" && subLow && q.subject && !q.subject.toLowerCase().includes(subLow) && !subLow.includes(q.subject.toLowerCase())) {
+                    return false;
+                }
+                if (scope === "CHAPTER" && chLow) {
+                    const qc = (q.chapter || "").toLowerCase().trim();
+                    const qq = (q.q || "").toLowerCase();
+                    if (qc) return qc.includes(chLow) || chLow.includes(qc);
+                    return qq.includes(chLow);
+                }
+                return true;
+            });
         }
 
         async function startTestYourself() {
@@ -6237,7 +6270,7 @@ Reply ONLY with a JSON array of up to 15 questions:
             const correctSet = new Set(hist.correct);
 
             // 1. FIRST PRIORITY: Questions extracted from Admin's uploaded Sample Papers & PYQs!
-            const paperQs = await extractQuestionsFromUploadedPapers(scope, subject, wantedTypes, examMode, compName);
+            const paperQs = await extractQuestionsFromUploadedPapers(scope, subject, chapter, wantedTypes, examMode, compName);
             const freshPaperQs = paperQs.filter(q => !correctSet.has(normalizeQuestionKey(q.q)));
 
             // 2. If uploaded papers don't have enough unanswered questions, supplement with Gemini AI Exam-Pattern questions
